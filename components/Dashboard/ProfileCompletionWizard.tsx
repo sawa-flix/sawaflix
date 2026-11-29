@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Loader2, MapPin, X } from 'lucide-react';
-import { createClient } from '@/utils/supabase/client';
+import { usePathname, useRouter } from 'next/navigation';
+import { CameroonRegionSelect } from '@/components/profile/CameroonRegionSelect';
+import { normalizeSocialLinks } from '@/utils/profile/socialLinks';
 import { computeProfileCompletion } from '@/utils/profile/profileHelpers';
 import type { ProfileData } from '@/types/profile';
 
-type Draft = Pick<ProfileData, 'username' | 'bio' | 'profileImageUrl' | 'coverImageUrl' | 'region' | 'village' | 'languagePreference' | 'favoredGenres' | 'socialLinks' | 'website'>;
+type Draft = Pick<ProfileData, 'phone' | 'username' | 'bio' | 'profileImageUrl' | 'coverImageUrl' | 'region' | 'village' | 'languagePreference' | 'favoredGenres' | 'socialLinks' | 'website'>;
 
 const STEPS = ['About you', 'Local picks', 'Your links'];
 const GENRES = ['Drama', 'Comedy', 'Action', 'Romance', 'Music', 'Documentary', 'Culture', 'Family'];
@@ -20,6 +22,7 @@ interface Props {
 }
 
 const emptyDraft = (displayName: string): Draft => ({
+  phone: '',
   username: displayName,
   bio: '',
   profileImageUrl: null,
@@ -33,8 +36,13 @@ const emptyDraft = (displayName: string): Draft => ({
 });
 
 export default function ProfileCompletionWizard({ userId, email, displayName, onVisibilityChange }: Props) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [ignored, setIgnored] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(displayName));
   const [ready, setReady] = useState(false);
+  const [savedPercent, setSavedPercent] = useState(0);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -52,38 +60,55 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
     const load = async () => {
       let profile: Record<string, unknown> | null = null;
       try {
-        const supabase = createClient();
-        const { data, error: queryError } = await supabase
-          .from('users')
-          .select('username, bio, profile_image_url, cover_image_url, region, village, language_preference, favored_genres, social_links')
-          .eq('id', userId)
-          .maybeSingle();
-        if (queryError) throw queryError;
+        const response = await fetch('/api/profile/me', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Unable to load saved profile');
+        const { profile: data } = await response.json();
         profile = data;
       } catch (loadError) {
         console.warn('Profile completion prompt could not load profile details:', loadError);
+        return;
       }
       if (!active) return;
 
-      const socialLinks = cleanLinks(profile?.social_links);
-      setDraft({
+      const socialLinks = cleanLinks(normalizeSocialLinks(profile?.social_links));
+      const loadedDraft: Draft = {
         ...emptyDraft(displayName),
+        phone: stringValue(profile?.phone),
         username: stringValue(profile?.username) || displayName,
         bio: stringValue(profile?.bio),
         profileImageUrl: stringValue(profile?.profile_image_url) || null,
         coverImageUrl: stringValue(profile?.cover_image_url) || null,
-        region: stringValue(profile?.region),
+        region: stringValue(profile?.region) || stringValue(profile?.location_region),
         village: stringValue(profile?.village),
         languagePreference: stringValue(profile?.language_preference) || 'English',
         favoredGenres: Array.isArray(profile?.favored_genres) ? profile.favored_genres.filter((item): item is string => typeof item === 'string') : [],
         socialLinks,
         website: socialLinks.website || '',
-      });
+      };
+      setDraft(loadedDraft);
+      setSavedPercent(computeProfileCompletion({ ...loadedDraft, id: userId, email, createdAt: '', verified: false, ethnicGroup: null, role: null, isApprovedCreator: false, isPendingCreator: false }).percent);
       setReady(true);
     };
     void load();
     return () => { active = false; };
-  }, [displayName, userId]);
+  }, [displayName, userId, email, pathname, revision]);
+
+  useEffect(() => {
+    try { setIgnored(localStorage.getItem(`profile-completion-ignored:${userId}`) === '1'); } catch { setIgnored(false); }
+    const refresh = () => setRevision((current) => current + 1);
+    window.addEventListener('user-profile-updated', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('user-profile-updated', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [userId]);
+
+  const ignore = () => {
+    try { localStorage.setItem(`profile-completion-ignored:${userId}`, '1'); } catch { /* Dismiss for this visit if storage is unavailable. */ }
+    setIgnored(true);
+    setOpen(false);
+  };
 
   const completion = computeProfileCompletion({
     ...draft,
@@ -92,16 +117,16 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
     createdAt: '',
     verified: false,
     ethnicGroup: null,
-    phone: null,
+    phone: draft.phone,
     role: null,
     isApprovedCreator: false,
     isPendingCreator: false,
   });
 
   useEffect(() => {
-    if (ready) onVisibilityChange(completion.percent < 100);
+    if (ready) onVisibilityChange(!ignored && savedPercent < 100);
     return () => onVisibilityChange(false);
-  }, [completion.percent, onVisibilityChange, ready]);
+  }, [savedPercent, ignored, onVisibilityChange, ready]);
 
   const updateSocial = (key: string, value: string) => {
     setDraft((current) => ({ ...current, socialLinks: { ...current.socialLinks, [key]: value } }));
@@ -112,29 +137,27 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
     setError('');
     setSaved(false);
     try {
-      const supabase = createClient();
       const socialLinks = cleanLinks({ ...draft.socialLinks, website: draft.website.trim() });
-      const values = {
-        username: draft.username.trim(),
-        bio: draft.bio?.trim() || '',
-        region: draft.region?.trim() || '',
-        village: draft.village?.trim() || '',
-        language_preference: draft.languagePreference || 'English',
-        favored_genres: draft.favoredGenres,
-        social_links: socialLinks,
-        updated_at: new Date().toISOString(),
-      };
-      const { data, error: updateError } = await supabase
-        .from('users')
-        .update(values)
-        .eq('id', userId)
-        .select('id')
-        .maybeSingle();
-      if (updateError) throw updateError;
-      if (!data) {
-        const { error: insertError } = await supabase.from('users').upsert({ id: userId, email, ...values }, { onConflict: 'id' });
-        if (insertError) throw insertError;
+      const response = await fetch('/api/profile/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: draft.username.trim(),
+          bio: draft.bio?.trim() || '',
+          phone: draft.phone || '',
+          region: draft.region?.trim() || '',
+          village: draft.village?.trim() || '',
+          languagePreference: draft.languagePreference || 'English',
+          favoredGenres: draft.favoredGenres,
+          socialLinks,
+        }),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Your profile could not be saved.');
       }
+      window.dispatchEvent(new Event('user-profile-updated'));
+      router.refresh();
       const nextDraft = { ...draft, socialLinks, website: draft.website.trim() };
       setDraft(nextDraft);
       const nextCompletion = computeProfileCompletion({
@@ -144,11 +167,12 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
         createdAt: '',
         verified: false,
         ethnicGroup: null,
-        phone: null,
+        phone: draft.phone,
         role: null,
         isApprovedCreator: false,
         isPendingCreator: false,
       });
+      setSavedPercent(nextCompletion.percent);
       if (nextCompletion.percent === 100) {
         setOpen(false);
         setStep(0);
@@ -162,11 +186,11 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
     }
   };
 
-  if (!ready || completion.percent >= 100) return null;
+  if (!ready || ignored || savedPercent >= 100) return null;
 
   return (
     <>
-      <div className="relative z-40 mt-14 border-b border-[color:var(--border)] bg-[color:var(--surface)]/95 px-3 py-2 shadow-lg backdrop-blur-md sm:px-6">
+      <div className="relative z-40 mt-14 border-b border-[color:var(--border)] bg-[color:var(--surface)]/95 pl-3 pr-20 py-2 shadow-lg backdrop-blur-md sm:pl-6 sm:pr-24">
         <button
           type="button"
           onClick={() => { setOpen(true); setError(''); setSaved(false); }}
@@ -181,6 +205,7 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
           <span className="shrink-0 text-[10px] font-bold text-[color:var(--primary)] sm:text-xs">{completion.percent}%</span>
           <ArrowRight size={15} className="shrink-0 text-[color:var(--muted-foreground)]" />
         </button>
+        <button type="button" onClick={ignore} className="absolute right-3 top-1/2 min-h-11 -translate-y-1/2 rounded-lg px-3 text-xs font-semibold text-[color:var(--muted-foreground)] hover:bg-[color:var(--surface-hover)]">Ignore</button>
       </div>
 
       <AnimatePresence>
@@ -208,9 +233,9 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
                   <Field label="Bio"><textarea rows={4} maxLength={500} value={draft.bio || ''} onChange={(event) => setDraft((current) => ({ ...current, bio: event.target.value }))} className={inputClass} placeholder="What do you enjoy watching or sharing?" /></Field>
                 </>}
                 {step === 1 && <>
-                  <div className="grid gap-4 sm:grid-cols-2"><Field label="Region"><input value={draft.region || ''} onChange={(event) => setDraft((current) => ({ ...current, region: event.target.value }))} className={inputClass} placeholder="e.g. Littoral" /></Field><Field label="Town or village"><input value={draft.village || ''} onChange={(event) => setDraft((current) => ({ ...current, village: event.target.value }))} className={inputClass} placeholder="e.g. Douala" /></Field></div>
+                  <div className="grid gap-4 sm:grid-cols-2"><Field label="Region"><CameroonRegionSelect value={draft.region || ''} onChange={(region) => setDraft((current) => ({ ...current, region }))} className={inputClass} /></Field><Field label="Town or village"><input value={draft.village || ''} onChange={(event) => setDraft((current) => ({ ...current, village: event.target.value }))} className={inputClass} placeholder="e.g. Douala" /></Field></div>
                   <Field label="Preferred language"><select value={draft.languagePreference || 'English'} onChange={(event) => setDraft((current) => ({ ...current, languagePreference: event.target.value }))} className={inputClass}>{['English', 'French', 'Pidgin', 'Douala', 'Bassa', 'Other'].map((language) => <option key={language}>{language}</option>)}</select></Field>
-                  <fieldset><legend className="mb-2 text-[10px] font-bold uppercase text-[color:var(--muted-foreground)]">Favorite genres</legend><div className="flex flex-wrap gap-2">{GENRES.map((genre) => { const selected = draft.favoredGenres.includes(genre); return <button type="button" key={genre} aria-pressed={selected} onClick={() => setDraft((current) => ({ ...current, favoredGenres: selected ? current.favoredGenres.filter((item) => item !== genre) : [...current.favoredGenres, genre] }))} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${selected ? 'border-[color:var(--foreground)] bg-[color:var(--foreground)] text-[color:var(--background)]' : 'border-[color:var(--border)] text-[color:var(--foreground-secondary)] hover:bg-[color:var(--surface-hover)]'}`}>{genre}</button>; })}</div></fieldset>
+                  <fieldset><legend className="mb-2 text-[10px] font-bold uppercase text-[color:var(--muted-foreground)]">Favorite genres</legend><div className="flex flex-wrap gap-2">{Array.from(new Set([...GENRES, ...draft.favoredGenres])).map((genre) => { const selected = draft.favoredGenres.includes(genre); return <button type="button" key={genre} aria-pressed={selected} onClick={() => setDraft((current) => ({ ...current, favoredGenres: selected ? current.favoredGenres.filter((item) => item !== genre) : [...current.favoredGenres, genre] }))} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${selected ? 'border-[color:var(--foreground)] bg-[color:var(--foreground)] text-[color:var(--background)]' : 'border-[color:var(--border)] text-[color:var(--foreground-secondary)] hover:bg-[color:var(--surface-hover)]'}`}>{genre}</button>; })}</div></fieldset>
                 </>}
                 {step === 2 && <>
                   <Field label="Website"><input type="url" value={draft.website || ''} onChange={(event) => setDraft((current) => ({ ...current, website: event.target.value }))} className={inputClass} placeholder="https://yoursite.com" /></Field>
@@ -219,7 +244,7 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
               </div>
               <footer className="flex items-center justify-between gap-3 border-t border-[color:var(--border)] px-5 py-4 sm:px-7">
                 <button type="button" disabled={step === 0 || saving} onClick={() => { setStep((current) => Math.max(0, current - 1)); setSaved(false); }} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-[color:var(--muted-foreground)] hover:bg-[color:var(--surface-hover)] disabled:opacity-40"><ArrowLeft size={14} /> Previous</button>
-                <div className="flex items-center gap-2"><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-xs font-semibold text-[color:var(--muted-foreground)]">Finish later</button>{step < STEPS.length - 1 ? <button type="button" onClick={() => { setStep((current) => Math.min(STEPS.length - 1, current + 1)); setSaved(false); }} className="inline-flex items-center gap-1 rounded-lg bg-[color:var(--foreground)] px-4 py-2 text-xs font-bold text-[color:var(--background)]">Next <ArrowRight size={14} /></button> : <button type="button" disabled={saving} onClick={() => void save()} className="inline-flex items-center gap-1 rounded-lg bg-[color:var(--foreground)] px-4 py-2 text-xs font-bold text-[color:var(--background)] disabled:opacity-50">{saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}{saving ? 'Saving' : 'Save profile'}</button>}</div>
+                <div className="flex items-center gap-2"><button type="button" onClick={ignore} className="rounded-lg px-3 py-2 text-xs font-semibold text-[color:var(--muted-foreground)]">Ignore</button>{step < STEPS.length - 1 ? <button type="button" onClick={() => { setStep((current) => Math.min(STEPS.length - 1, current + 1)); setSaved(false); }} className="inline-flex items-center gap-1 rounded-lg bg-[color:var(--foreground)] px-4 py-2 text-xs font-bold text-[color:var(--background)]">Next <ArrowRight size={14} /></button> : <button type="button" disabled={saving} onClick={() => void save()} className="inline-flex items-center gap-1 rounded-lg bg-[color:var(--foreground)] px-4 py-2 text-xs font-bold text-[color:var(--background)] disabled:opacity-50">{saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}{saving ? 'Saving' : 'Save profile'}</button>}</div>
               </footer>
             </motion.section>
           </div>

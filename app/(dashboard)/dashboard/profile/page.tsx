@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { createClient } from '../../../../utils/supabase/server';
+import { createAdminClient, createClient } from '../../../../utils/supabase/server';
 import { NormalUserProfileView } from '../../../../components/profile/NormalUserProfileView';
 import { likeService } from '../../../../services/likeService';
 import type { ProfileData, UserStats, MediaGridItem } from '../../../../types/profile';
+import { normalizeSocialLinks } from '@/utils/profile/socialLinks';
 
 type UsersRow = {
   id: string;
@@ -59,8 +60,9 @@ const UserProfilePage = async () => {
     );
   }
 
-  const [{ data: row }, { data: submission }] = await Promise.all([
-    supabase
+  const admin = await createAdminClient();
+  const [{ data: row, error: profileError }, { data: submission }] = await Promise.all([
+    admin
       .from('users')
       .select(
         `id, username, email, phone, profile_image_url, cover_image_url, bio, created_at,
@@ -72,27 +74,29 @@ const UserProfilePage = async () => {
     supabase.from('verification_submissions').select('status').eq('creator_id', user.id).maybeSingle(),
   ]);
 
+  if (profileError) console.error('[profile/page] Profile read failed:', profileError.message);
+
   const verificationStatus = (row?.verification_status ?? submission?.status ?? 'none').toLowerCase();
   const role = (row?.role ?? 'viewer').toLowerCase();
   const isApprovedCreator = role === 'admin' || role === 'creator' || verificationStatus === 'approved';
   const isPendingCreator = role === 'creator' && !isApprovedCreator && verificationStatus === 'pending';
 
-  const socialLinks = row?.social_links ?? null;
+  const socialLinks = normalizeSocialLinks(row?.social_links);
 
   const profile: ProfileData = {
     id: user.id,
     username: row?.username ?? user.user_metadata?.full_name ?? user.email?.split('@')[0] ?? 'User',
     email: row?.email ?? user.email ?? null,
-    bio: row?.bio ?? 'Celebrating Cameroonian stories.',
+    bio: row?.bio ?? null,
     profileImageUrl: row?.profile_image_url ?? user.user_metadata?.avatar_url ?? null,
     coverImageUrl: row?.cover_image_url ?? null,
     createdAt: row?.created_at ?? user.created_at ?? new Date().toISOString(),
     verified: isApprovedCreator,
-    region: row?.location_region ?? row?.region ?? 'Cameroon',
-    village: row?.village ?? 'Bamenda',
+    region: row?.region || row?.location_region || null,
+    village: row?.village ?? null,
     ethnicGroup: row?.ethnic_group ?? null,
     languagePreference: row?.language_preference ?? 'English',
-    favoredGenres: row?.favored_genres?.length ? row.favored_genres : ['Drama', 'Comedy', 'Action', 'Romance', 'Music'],
+    favoredGenres: row?.favored_genres ?? [],
     socialLinks,
     website: socialLinks?.website ?? null,
     phone: row?.phone ?? null,

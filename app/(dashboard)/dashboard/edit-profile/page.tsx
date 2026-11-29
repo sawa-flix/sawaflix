@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { ProfileEditForm, type ProfileEditableFields } from '@/components/profile/ProfileEditForm';
 import type { ProfileData } from '@/types/profile';
+import { normalizeSocialLinks } from '@/utils/profile/socialLinks';
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -25,17 +26,11 @@ export default function EditProfilePage() {
           return;
         }
 
-        const { data: row } = await supabase
-          .from('users')
-          .select(
-            `id, username, email, phone, profile_image_url, cover_image_url, bio, created_at,
-             region, ethnic_group, village, language_preference, location_region, favored_genres,
-             social_links, verification_status, role`
-          )
-          .eq('id', authUser.id)
-          .maybeSingle();
+        const response = await fetch('/api/profile/me', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Unable to load saved profile');
+        const { profile: row } = await response.json();
 
-        const socialLinks = row?.social_links ?? null;
+        const socialLinks = normalizeSocialLinks(row?.social_links);
         const verificationStatus = (row?.verification_status ?? 'none').toLowerCase();
         const role = (row?.role ?? 'viewer').toLowerCase();
 
@@ -48,7 +43,7 @@ export default function EditProfilePage() {
           coverImageUrl: row?.cover_image_url ?? null,
           createdAt: row?.created_at ?? authUser.created_at ?? new Date().toISOString(),
           verified: verificationStatus === 'approved',
-          region: row?.location_region ?? row?.region ?? null,
+          region: row?.region || row?.location_region || null,
           village: row?.village ?? null,
           ethnicGroup: row?.ethnic_group ?? null,
           languagePreference: row?.language_preference ?? null,
@@ -75,35 +70,17 @@ export default function EditProfilePage() {
   const handleSave = async (fields: ProfileEditableFields) => {
     setSuccessMessage('');
 
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    if (!authUser) throw new Error('Not authenticated');
-
-    // Persists every field the form collects, including uploaded avatar and cover URLs
-    const updatePayload: Record<string, any> = {
-      username: fields.username,
-      bio: fields.bio,
-      phone: fields.phone,
-      region: fields.region,
-      village: fields.village,
-      language_preference: fields.languagePreference,
-      favored_genres: fields.favoredGenres,
-      social_links: fields.socialLinks,
-    };
-
-    if (fields.profileImageUrl !== undefined) {
-      updatePayload.profile_image_url = fields.profileImageUrl;
-    }
-    if (fields.coverImageUrl !== undefined) {
-      updatePayload.cover_image_url = fields.coverImageUrl;
+    const response = await fetch('/api/profile/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || 'Failed to save profile');
     }
 
-    const { error } = await supabase
-      .from('users')
-      .update(updatePayload)
-      .eq('id', authUser.id);
-
-    if (error) throw error;
-
+    window.dispatchEvent(new Event('user-profile-updated'));
     router.refresh();
     setSuccessMessage('Profile updated successfully!');
     setTimeout(() => {
