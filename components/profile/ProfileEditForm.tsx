@@ -2,8 +2,13 @@
 
 import { useRef, useState } from 'react';
 import Image from 'next/image';
+import PhoneInput, { parsePhoneNumber } from 'react-phone-number-input';
+import flags from 'react-phone-number-input/flags';
+import 'react-phone-number-input/style.css';
+import { CameroonRegionSelect } from './CameroonRegionSelect';
 import { Camera, Loader2, Save } from 'lucide-react';
 import type { ProfileData } from '@/types/profile';
+import { normalizeSocialLinks } from '@/utils/profile/socialLinks';
 
 export interface ProfileEditableFields {
   username: string;
@@ -36,7 +41,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }: ProfileEditFormPr
   const [fields, setFields] = useState<ProfileEditableFields>({
     username: profile.username || '',
     bio: profile.bio ?? '',
-    phone: profile.phone ?? '',
+    phone: profile.phone ? (parsePhoneNumber(profile.phone, 'CM')?.number ?? '') : '',
     region: profile.region ?? '',
     village: profile.village ?? '',
     languagePreference: profile.languagePreference ?? 'English',
@@ -83,6 +88,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }: ProfileEditFormPr
     try {
       await onSave({
         ...fields,
+        socialLinks: normalizeSocialLinks(fields.socialLinks),
         profileImageUrl: avatarUrl,
         coverImageUrl: coverUrl,
         favoredGenres: genresInput
@@ -195,22 +201,20 @@ export function ProfileEditForm({ profile, onSave, onCancel }: ProfileEditFormPr
           />
         </Field>
         <Field label="Phone Number (Optional)">
-          <input
-            type="tel"
+          <PhoneInput
+            defaultCountry="CM"
+            international
+            countryCallingCodeEditable={false}
+            flags={flags}
             value={fields.phone}
-            onChange={(e) => setFields((f) => ({ ...f, phone: e.target.value }))}
-            className={inputClass}
-            placeholder="+237 6XX XXX XXX"
+            onChange={(phone) => setFields((current) => ({ ...current, phone: phone ?? '' }))}
+            autoComplete="tel"
+            numberInputProps={{ 'aria-label': 'Phone number' }}
+            className={`${inputClass} min-w-0 [&_.PhoneInputInput]:min-w-0 [&_.PhoneInputInput]:bg-transparent [&_.PhoneInputInput]:outline-none [&_.PhoneInputCountrySelect]:bg-[color:var(--surface)] [&_.PhoneInputCountrySelect]:text-[color:var(--foreground)]`}
           />
         </Field>
-        <Field label="Region">
-          <input
-            type="text"
-            value={fields.region}
-            onChange={(e) => setFields((f) => ({ ...f, region: e.target.value }))}
-            className={inputClass}
-            placeholder="e.g. North West, Littoral"
-          />
+        <Field label="Region in Cameroon">
+          <CameroonRegionSelect value={fields.region} onChange={(region) => setFields((current) => ({ ...current, region }))} className={inputClass} />
         </Field>
         <Field label="Village / Origin">
           <input

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import type { ProfileData, UserStats, MediaGridItem, ActivityItem } from '@/types/profile';
 import { followService } from '@/services/followService';
 import { ProfileHero } from './ProfileHero';
+import { ProfileDetails } from './ProfileDetails';
 import { ProfileStats } from './ProfileStats';
 import { ProfilePreferences } from './ProfilePreferences';
 import { ProfileRecentlyWatched } from './ProfileRecentlyWatched';
@@ -45,6 +46,8 @@ export function NormalUserProfileView({
         onToggleFollow={handleToggleFollow}
       />
 
+      {isOwner && <ProfileDetails profile={profile} />}
+
       {/* 2. Four Stat Cards (Movies Watched, Music Played, Watchlist, Downloads) */}
       <ProfileStats
         stats={stats}
@@ -57,8 +60,8 @@ export function NormalUserProfileView({
       {/* 3. Viewing Preferences & Notifications Card */}
       <ProfilePreferences
         userId={profile.id}
-        initialGenres={profile.favoredGenres?.length ? profile.favoredGenres : ['Drama', 'Comedy', 'Action', 'Romance', 'Music']}
-        initialLanguage={profile.languagePreference || 'English'}
+        initialGenres={profile.favoredGenres}
+        initialLanguage={profile.languagePreference ?? ''}
       />
 
       {/* 4. Recently Watched Movies Carousel */}

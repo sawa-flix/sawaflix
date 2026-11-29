@@ -1,9 +1,11 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { MapPin, Pencil, LayoutDashboard, UploadCloud } from 'lucide-react';
+import { ArrowLeft, X, MapPin, Pencil, LayoutDashboard, UploadCloud } from 'lucide-react';
 import type { ProfileData } from '@/types/profile';
 import { formatJoinDate } from '@/utils/profile/profileHelpers';
 import { ProfileAvatar } from './ProfileAvatar';
@@ -27,10 +29,18 @@ export function ProfileHero({
   onToggleFollow,
   onEditClick,
 }: ProfileHeroProps) {
-  const location = [profile.village, profile.region || 'Cameroon'].filter(Boolean).join(', ') || 'Bamenda, Cameroon';
-  const bioText = profile.bio || 'Celebrating Cameroonian stories.';
+  const [viewing, setViewing] = useState<'profile' | 'cover' | null>(null);
+  useEffect(() => {
+    if (!viewing) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setViewing(null); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewing]);
+  const location = [profile.village, profile.region].filter(Boolean).join(', ') || 'Location not added';
+  const bioText = profile.bio;
 
   return (
+    <>
     <section className="relative overflow-hidden rounded-xl sm:rounded-2xl md:rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] shadow-2xl">
       {/* Cover Background Banner */}
       <div className="relative h-32 sm:h-48 md:h-56 w-full overflow-hidden bg-gradient-to-r from-[#1A1F2C] via-[#0E121A] to-[#0A0D14]">
@@ -56,6 +66,7 @@ export function ProfileHero({
             <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/40" />
           </div>
         )}
+        {profile.coverImageUrl && <button type="button" onClick={() => setViewing('cover')} aria-label="View cover photo" className="absolute inset-0 z-10 cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" />}
         {/* Dark Vignette Overlays for contrast */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0E121A]/75 via-black/20 to-transparent" />
         <div className="absolute inset-0 hidden bg-gradient-to-r from-black/50 via-black/20 to-transparent sm:block" />
@@ -73,12 +84,15 @@ export function ProfileHero({
               transition={{ duration: 0.3 }}
               className="shrink-0"
             >
+              <div className="relative">
               <ProfileAvatar
                 src={profile.profileImageUrl}
                 name={profile.username}
                 size="lg"
                 showCamera={isOwner}
               />
+              {profile.profileImageUrl && <button type="button" onClick={() => setViewing('profile')} aria-label="View profile photo" className="absolute inset-0 z-[1] rounded-full cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" />}
+              </div>
             </motion.div>
 
             <div className="space-y-0.5 pt-0.5 sm:pt-1">
@@ -96,9 +110,9 @@ export function ProfileHero({
                   {location}
                 </span>
                 <span className="text-[color:var(--border)] hidden sm:inline">•</span>
-                <span className="italic text-[color:var(--muted-foreground)]">
+                {bioText && <span className="italic text-[color:var(--muted-foreground)]">
                   &ldquo;{bioText}&rdquo;
-                </span>
+                </span>}
               </div>
             </div>
           </div>
@@ -168,5 +182,17 @@ export function ProfileHero({
         </div>
       </div>
     </section>
+    {viewing && typeof document !== 'undefined' && (viewing === 'cover' ? profile.coverImageUrl : profile.profileImageUrl) && createPortal(
+      <div role="dialog" aria-modal="true" aria-label={viewing === 'cover' ? 'Cover photo' : 'Profile photo'} className="fixed inset-0 z-[2147483647] bg-black/95">
+        <div className="relative h-full w-full p-3 sm:p-6">
+          <div className="relative h-full w-full">
+            <Image src={(viewing === 'cover' ? profile.coverImageUrl : profile.profileImageUrl)!} alt={viewing === 'cover' ? 'Cover photo' : `${profile.username} profile photo`} fill unoptimized sizes="100vw" className="object-contain" />
+            <button type="button" onClick={() => setViewing(null)} aria-label="Close image" className="absolute right-2 top-2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white shadow-lg hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:right-4 sm:top-4"><X size={22} /></button>
+            <button type="button" onClick={() => setViewing(null)} className="absolute left-2 top-2 z-20 inline-flex min-h-11 items-center gap-2 rounded-lg bg-black/80 px-4 text-sm font-semibold text-white shadow-lg hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:left-4 sm:top-4"><ArrowLeft size={18} /> Back to profile</button>
+          </div>
+        </div>
+      </div>, document.body
+    )}
+    </>
   );
 }
