@@ -179,8 +179,8 @@ const DashboardWrapper = ({ children }) => {
         {/* Language Detection Banner */}
         <LanguageDetectionBanner />
 
-        {/* Global Announcement Banner */}
-        <AnnouncementBanner />
+        {/* Keep the full-screen Reels viewer clear of the fixed promo banner. */}
+        {!isReelsRoute && <AnnouncementBanner />}
 
         {/* No top padding reserved on phones while on Reels — Header renders
             transparent there (just floating back/search/mute buttons), so
