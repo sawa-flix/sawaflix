@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { Heart, MessageCircle, Share2, Check } from 'lucide-react';
+import { MessageCircle, Share2, Check } from 'lucide-react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useCommentSidebar } from './CommentSidebarContext';
 import { useAuthModal } from '@/contexts/AuthModalContext';
@@ -122,7 +122,7 @@ export default function StoryInteractionBar({
   // Open/toggle comment sidebar via context
   const { toggle, isOpen } = useCommentSidebar();
   const handleOpenComments = () => {
-    toggle(storyId, storyTitle, initialComments);
+    toggle(storyId, storyTitle);
   };
 
   const handleShare = async () => {
@@ -139,7 +139,7 @@ export default function StoryInteractionBar({
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }
-    } catch (err) {
+    } catch {
       // User cancelled share sheet
     }
   };

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, Calendar, Heart, MessageCircle, MessageSquare, Share2, Eye, Clock, Loader2 } from "lucide-react";
+import { ArrowLeft, Calendar, MessageCircle, MessageSquare, Eye, Clock, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PortableText } from "@portabletext/react";
@@ -365,7 +365,7 @@ function BlogDetailsContent({
   const storyCategoryTitle = getLocalizedField(story.category?.title, locale);
 
   return (
-    <div className={`min-h-screen bg-[color:var(--background)] text-[color:var(--foreground)] transition-all duration-300 ${isOpen ? 'lg:pr-[380px] xl:pr-[400px]' : ''}`}>
+    <div className={`min-h-screen bg-[color:var(--background)] text-[color:var(--foreground)] transition-all duration-300 ${isOpen ? 'lg:pr-[380px] xl:pr-[420px]' : ''}`}>
       <button
         onClick={() => router.back()}
         className="flex items-center gap-2 mb-6 text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] transition-all group cursor-pointer"

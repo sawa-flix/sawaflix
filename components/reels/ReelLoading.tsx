@@ -13,10 +13,9 @@ export function ReelLoading() {
     let animatedProgress = 0;
     let targetProgress = 0;
     let frameId: number;
-    let intervalId: ReturnType<typeof setInterval>;
 
     // Simulate loading progress
-    intervalId = setInterval(() => {
+    const intervalId = setInterval(() => {
       if (targetProgress < 90) {
         targetProgress = Math.min(90, targetProgress + Math.random() * 15 + 5);
       }
@@ -45,7 +44,7 @@ export function ReelLoading() {
     <div
       role="status"
       aria-label="Loading reel"
-      className="absolute inset-0 z-10 flex items-center justify-center"
+      className="absolute inset-0 z-10 flex items-center justify-center bg-gradient-to-b from-black/10 via-black/15 to-black/45"
     >
       <div className="w-full max-w-xs px-6">
         <div className="flex items-center gap-2">
