@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type ReactPlayer from 'react-player';
 import { ArrowLeft, Maximize, Pause, Play, RotateCcw, RotateCw, Settings, Volume2, VolumeX } from 'lucide-react';
-import { clearMovieProgress, saveMovieProgress } from './movieProgress';
+import { markMovieCompleted, saveMovieProgress } from './movieProgress';
 
 const ReactPlayerClient = dynamic(() => import('react-player/lazy'), { ssr: false });
 
@@ -177,7 +177,7 @@ export default function MovieVideoPlayer({
           onPause={() => { setIsPlaying(false); onPlaybackStateChange(false); }}
           onProgress={handleProgress}
           onDuration={handleDuration}
-          onEnded={() => { clearMovieProgress(videoId); setIsPlaying(false); onPlaybackStateChange(false); onEnded(); }}
+          onEnded={() => { markMovieCompleted(videoId, duration); setIsPlaying(false); onPlaybackStateChange(false); onEnded(); }}
           onError={() => setPlaybackError(true)}
           config={{
             youtube: { playerVars: { controls: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1 } },

@@ -20,6 +20,7 @@ import AnnouncementBanner from './AnnouncementBanner';
 import { LanguageDetectionBanner } from './LanguageDetectionBanner';
 import { useAuthSession } from '../../hooks/useAuthSession';
 import ProfileCompletionWizard from './ProfileCompletionWizard';
+import MobileContinueSection from './MobileContinueSection';
 
 const DashboardWrapper = ({ children }) => {
   const pathname = usePathname();
@@ -237,6 +238,7 @@ const DashboardWrapper = ({ children }) => {
                   : 'px-4 sm:px-8 lg:px-10 py-8 w-full max-w-[1920px] mx-auto transition-all duration-500 pb-40'
               }
             >
+              {!isReelsRoute && <MobileContinueSection />}
               {children}
             </div>
           </main>

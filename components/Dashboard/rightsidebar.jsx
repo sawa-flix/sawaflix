@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useVideos } from '@/hooks/useVideos';
-import { Loader2, Music, Laugh, Newspaper, Zap } from 'lucide-react';
+import { Loader2, Music, Laugh, Newspaper, Zap, Play, RotateCcw } from 'lucide-react';
 import { useMusic } from '@/components/MusicContext';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { stashReelForHandoff } from '@/utils/reels/reelHandoff';
 import { fetchCuratedMovies } from '@/components/Movie/movieApi';
 import { MovieViewerPresence } from '@/components/Movie/MovieViewerPresence';
+import { readMusicProgress } from '@/components/Music/musicProgress';
+import { readAllMovieProgress } from '@/components/Movie/movieProgress';
 
 const TOP_ARTISTS = [
   { id: 'jovi', name: 'Jovi', image: 'https://i.ibb.co/TD26rNtX/jovi-2.png' },
@@ -31,6 +33,9 @@ const RightSidebar = () => {
   const [activeCategory, setActiveCategory] = useState("music");
   const [suggestedMovies, setSuggestedMovies] = useState([]);
   const [moviesLoading, setMoviesLoading] = useState(false);
+  const [musicResume, setMusicResume] = useState([]);
+  const [movieResume, setMovieResume] = useState([]);
+  const [resumeMovieCatalog, setResumeMovieCatalog] = useState([]);
 
   React.useEffect(() => {
     if (pathname?.includes('/movie')) setActiveCategory("comedy");
@@ -66,10 +71,36 @@ const RightSidebar = () => {
 
     return () => { cancelled = true; };
   }, [pathname]);
-  
+
+  React.useEffect(() => {
+    const refreshResume = () => {
+      setMusicResume(readMusicProgress().slice(0, 3));
+      setMovieResume(readAllMovieProgress().slice(0, 3));
+    };
+    refreshResume();
+    window.addEventListener('sawaflix:music-progress-updated', refreshResume);
+    window.addEventListener('sawaflix:movie-progress-updated', refreshResume);
+    return () => {
+      window.removeEventListener('sawaflix:music-progress-updated', refreshResume);
+      window.removeEventListener('sawaflix:movie-progress-updated', refreshResume);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (movieResume.length === 0) {
+      setResumeMovieCatalog([]);
+      return;
+    }
+    let cancelled = false;
+    fetchCuratedMovies()
+      .then((catalog) => { if (!cancelled) setResumeMovieCatalog(catalog); })
+      .catch(() => { if (!cancelled) setResumeMovieCatalog([]); });
+    return () => { cancelled = true; };
+  }, [movieResume.length]);
+
   const currentCategory = CATEGORIES.find(c => c.id === activeCategory);
   const { videos, loading, error } = useVideos(currentCategory.query);
-  const { playTrack } = useMusic();
+  const { playTrack, seekTo } = useMusic();
 
   const featuredVideo = videos[0] || null;
 
@@ -181,6 +212,64 @@ const RightSidebar = () => {
         </>
       )}
 
+      {/* Continue Section */}
+      {(musicResume.length > 0 || movieResume.length > 0) && (
+        <section className="mb-5 space-y-3">
+          <div className="flex items-center justify-between px-2">
+            <h3 className="text-[14px] font-black uppercase tracking-widest text-[color:var(--muted-foreground)]">Continue</h3>
+            <span className="rounded-full border border-[color:var(--border)] px-2 py-0.5 text-[9px] font-bold text-[color:var(--muted-foreground)]">Just for you</span>
+          </div>
+
+          {musicResume.map((entry) => (
+            <button
+              key={`music-${entry.trackId}`}
+              type="button"
+              onClick={() => {
+                playTrack({ id: entry.trackId, title: entry.title, artist: entry.artist, image: entry.image, src: entry.src });
+                if (!entry.completed) window.setTimeout(() => seekTo(entry.currentTime), 350);
+              }}
+              className="group relative flex w-full gap-3 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/55 p-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[color:var(--foreground)]/20 hover:shadow-lg"
+            >
+              <div className="relative h-[62px] w-[62px] shrink-0 overflow-hidden rounded-xl bg-[color:var(--surface-hover)]">
+                <Image src={entry.image || MUSIC_CARD_THUMB} alt={entry.title} fill sizes="62px" className="object-cover" unoptimized />
+                <div className="absolute inset-0 grid place-items-center bg-black/20"><span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#100d1e] shadow-lg"><Play className="h-3.5 w-3.5 fill-current" /></span></div>
+              </div>
+              <div className="min-w-0 flex-1 py-1">
+                <p className="mb-1 text-[9px] font-black uppercase tracking-[0.16em] text-[color:var(--muted-foreground)]">{entry.completed ? 'Listen again' : 'Continue listening'}</p>
+                <p className="truncate text-xs font-extrabold text-[color:var(--foreground)]">{entry.title}</p>
+                <p className="mt-1 truncate text-[10px] text-[color:var(--muted-foreground)]">{entry.artist} · {formatResumeTime(entry.currentTime)}</p>
+                <div className="mt-2 h-1 overflow-hidden rounded-full bg-[color:var(--border)]"><div className="h-full rounded-full bg-[color:var(--foreground)]" style={{ width: `${Math.min(100, entry.duration ? entry.currentTime / entry.duration * 100 : 0)}%` }} /></div>
+              </div>
+            </button>
+          ))}
+
+          {movieResume.map((entry) => {
+            const movie = resumeMovieCatalog.find((item) => String(item.id) === String(entry.movieId));
+            const progress = entry.completed ? 100 : Math.min(100, entry.duration ? entry.currentTime / entry.duration * 100 : 0);
+            return (
+              <Link
+                key={`movie-${entry.movieId}`}
+                href={`/dashboard/movie/${encodeURIComponent(entry.movieId)}`}
+                scroll={false}
+                className="group relative flex w-full gap-3 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/55 p-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[color:var(--foreground)]/20 hover:shadow-lg"
+              >
+                <div className="relative h-[62px] w-[62px] shrink-0 overflow-hidden rounded-xl bg-[color:var(--surface-hover)]">
+                  {movie?.image ? <Image src={movie.image} alt={movie.title || 'Movie'} fill sizes="62px" className="object-cover" unoptimized /> : <Image src="/logos_and_pwas/android-chrome-192x192.png" alt="SawaFlix" fill sizes="62px" className="object-contain p-3" />}
+                  <div className="absolute inset-0 grid place-items-center bg-black/20"><span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#100d1e] shadow-lg"><RotateCcw className="h-3.5 w-3.5" /></span></div>
+                </div>
+                <div className="min-w-0 flex-1 py-1">
+                  <p className="mb-1 text-[9px] font-black uppercase tracking-[0.16em] text-[color:var(--muted-foreground)]">{entry.completed ? 'Watch again' : 'Continue watching'}</p>
+                  <p className="truncate text-xs font-extrabold text-[color:var(--foreground)]">{movie?.title || 'Your movie'}</p>
+                  <p className="mt-1 text-[10px] text-[color:var(--muted-foreground)]">{entry.completed ? 'Finished recently · Play again' : `Resume at ${formatResumeTime(entry.currentTime)}`}</p>
+                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-[color:var(--border)]"><div className="h-full rounded-full bg-[color:var(--foreground)]" style={{ width: `${progress}%` }} /></div>
+                </div>
+              </Link>
+            );
+          })}
+          <div className="h-px bg-[color:var(--border)]/40" />
+        </section>
+      )}
+
       {/* Recommendations / Hit Songs */}
       <div className="space-y-4 mb-6">
         <h3 className="px-2 text-[14px] font-black uppercase tracking-widest text-[color:var(--muted-foreground)]">
@@ -269,6 +358,16 @@ const RightSidebar = () => {
       </div>
     </div>
   );
+};
+
+const formatResumeTime = (seconds) => {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const remainder = safe % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+    : `${minutes}:${String(remainder).padStart(2, '0')}`;
 };
 
 const SidebarVideoItem = ({ video, activeCategory, videos, handleItemClick }) => {

@@ -4,6 +4,7 @@ import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-
 import { useMusic } from '@/components/MusicContext';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { saveMusicProgress } from '@/components/Music/musicProgress';
 
 const ReactPlayer = dynamic(() => import('react-player'), { ssr: false });
 
@@ -529,7 +530,10 @@ export default function BottomPlayer() {
                 playing={isPlaying}
                 volume={volume}
                 muted={muted}
-                onProgress={({ playedSeconds }) => setCurrentTime(playedSeconds)}
+                onProgress={({ playedSeconds }) => {
+                  setCurrentTime(playedSeconds);
+                  saveMusicProgress(currentTrack, playedSeconds, duration);
+                }}
                 onDuration={(d) => setDuration(d)}
                 onEnded={playNext}
                 onPlay={() => setIsPlaying(true)}

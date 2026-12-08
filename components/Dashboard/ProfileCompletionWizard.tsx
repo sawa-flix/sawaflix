@@ -40,6 +40,7 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('completeProfile') === '1') {
@@ -162,26 +163,54 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
     }
   };
 
+  useEffect(() => {
+    try {
+      setBannerDismissed(sessionStorage.getItem('sawaflix:profile-banner-dismissed') === '1');
+    } catch {
+      setBannerDismissed(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (bannerDismissed) {
+      try {
+        sessionStorage.setItem('sawaflix:profile-banner-dismissed', '1');
+      } catch {}
+    }
+  }, [bannerDismissed]);
+
+  const dismissBanner = () => {
+    try {
+      sessionStorage.setItem('sawaflix:profile-banner-dismissed', '1');
+    } catch {}
+    setBannerDismissed(true);
+  };
+
   if (!ready || completion.percent >= 100) return null;
 
   return (
     <>
-      <div className="relative z-40 mt-14 border-b border-[color:var(--border)] bg-[color:var(--surface)]/95 px-3 py-2 shadow-lg backdrop-blur-md sm:px-6">
-        <button
-          type="button"
-          onClick={() => { setOpen(true); setError(''); setSaved(false); }}
-          className="mx-auto flex w-full max-w-6xl items-center gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-[color:var(--surface-hover)]"
-          aria-label={`Complete your profile, ${completion.percent}% complete`}
-        >
-          <ProgressRing percent={completion.percent} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-bold text-[color:var(--foreground)] sm:text-sm">Complete your profile</span>
-            <span className="block truncate text-[10px] text-[color:var(--muted-foreground)] sm:text-xs">Add a few details for better local recommendations</span>
-          </span>
-          <span className="shrink-0 text-[10px] font-bold text-[color:var(--primary)] sm:text-xs">{completion.percent}%</span>
-          <ArrowRight size={15} className="shrink-0 text-[color:var(--muted-foreground)]" />
-        </button>
-      </div>
+      {!bannerDismissed && (
+        <div className="relative z-40 border-b border-[color:var(--border)] bg-[color:var(--surface)]/95 px-3 py-2 shadow-lg backdrop-blur-md sm:px-6">
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-2">
+            <button
+              type="button"
+              onClick={() => { setOpen(true); setError(''); setSaved(false); }}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-[color:var(--surface-hover)]"
+              aria-label={`Complete your profile, ${completion.percent}% complete`}
+            >
+              <ProgressRing percent={completion.percent} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-bold text-[color:var(--foreground)] sm:text-sm">Complete your profile</span>
+                <span className="block truncate text-[10px] text-[color:var(--muted-foreground)] sm:text-xs">Add a few details for better local recommendations</span>
+              </span>
+              <span className="shrink-0 text-[10px] font-bold text-[color:var(--foreground)] sm:text-xs">{completion.percent}%</span>
+              <ArrowRight size={15} className="shrink-0 text-[color:var(--muted-foreground)]" />
+            </button>
+            <button type="button" onClick={dismissBanner} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[color:var(--muted-foreground)] transition-colors hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--foreground)]" aria-label="Dismiss profile reminder"><X size={15} /></button>
+          </div>
+        </div>
+      )}
 
       <AnimatePresence>
         {open && (
@@ -201,7 +230,7 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
                 <div className="flex gap-1.5">{STEPS.map((label, index) => <span key={label} className={`h-1 flex-1 rounded-full ${index <= step ? 'bg-[color:var(--foreground)]' : 'bg-[color:var(--border)]'}`} />)}</div>
               </div>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-7">
-                {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">{error}</p>}
+                {error && <p role="alert" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2 text-xs text-white/80">{error}</p>}
                 {saved && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">Saved. Complete the remaining details when you’re ready.</p>}
                 {step === 0 && <>
                   <Field label="Name"><input value={draft.username} onChange={(event) => setDraft((current) => ({ ...current, username: event.target.value }))} className={inputClass} /></Field>
@@ -225,6 +254,8 @@ export default function ProfileCompletionWizard({ userId, email, displayName, on
           </div>
         )}
       </AnimatePresence>
+
+      {!bannerDismissed && completion.percent < 100 && null}
     </>
   );
 }
@@ -239,7 +270,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="block"><span className="mb-1.5 block text-[10px] font-bold uppercase text-[color:var(--muted-foreground)]">{label}</span>{children}</label>;
 }
 
-const inputClass = 'w-full rounded-lg border border-[color:var(--border)] bg-[color:var(--input-bg)] px-3.5 py-2.5 text-sm text-[color:var(--foreground)] outline-none placeholder:text-[color:var(--muted-foreground)] focus:border-[color:var(--primary)]';
+const inputClass = 'w-full rounded-lg border border-[color:var(--border)] bg-[color:var(--input-bg)] px-3.5 py-2.5 text-sm text-[color:var(--foreground)] outline-none placeholder:text-[color:var(--muted-foreground)] focus:border-white/50';
 
 function stringValue(value: unknown): string {
   return typeof value === 'string' ? value : '';
