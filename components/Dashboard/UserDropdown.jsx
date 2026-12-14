@@ -13,7 +13,7 @@ import {
   Bookmark, 
   Edit3, 
   BookOpen, 
-  HelpCircle 
+  HelpCircle
 } from 'lucide-react';
 import { handleSignOut } from '@/app/(auth)/actions';
 

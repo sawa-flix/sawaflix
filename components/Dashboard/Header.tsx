@@ -28,6 +28,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import CreatorStudioModal from './CreatorStudioModal';
 import { createClient } from '../../utils/supabase/client';
 import { handleSignOut } from '../../app/(auth)/actions';
 import SawaflixLogo from '../SawaflixLogo';
@@ -75,6 +76,7 @@ const Header = ({
 }) => {
   const [searchValue, setSearchValue] = useState('');
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showCreatorStudioModal, setShowCreatorStudioModal] = useState(false);
   const [showMobileSearchBar, setShowMobileSearchBar] = useState(false);
   const { user: currentUser, isAuthenticated } = useAuthSession();
   const { openAuthModal } = useAuthModal();
@@ -483,10 +485,13 @@ const Header = ({
                       <ChevronRight size={13} className="text-[color:var(--muted-foreground)] group-hover:text-[color:var(--foreground)] group-hover:translate-x-0.5 transition-all" />
                     </Link>
 
-                    <Link
-                      href="/creator-dashboard"
-                      onClick={() => setShowProfileMenu(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-colors group"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        setShowCreatorStudioModal(true);
+                      }}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-colors group"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-[color:var(--surface)] text-[color:var(--muted-foreground)] group-hover:text-[color:var(--foreground)] transition-colors">
@@ -495,7 +500,7 @@ const Header = ({
                         <span>Creator Studio</span>
                       </div>
                       <ChevronRight size={13} className="text-[color:var(--muted-foreground)] group-hover:text-[color:var(--foreground)] group-hover:translate-x-0.5 transition-all" />
-                    </Link>
+                    </button>
 
                     <div className="my-1.5 border-t border-[color:var(--border)]" />
 
@@ -797,6 +802,10 @@ const Header = ({
           </>
         )}
       </AnimatePresence>
+      <CreatorStudioModal
+        isOpen={showCreatorStudioModal}
+        onClose={() => setShowCreatorStudioModal(false)}
+      />
     </>
   );
 };
