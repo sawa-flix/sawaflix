@@ -396,9 +396,7 @@ const Header = ({
                     deleteNotification(id);
                   }}
                   isSubscribed={isSubscribed}
-                  onSubscribe={subscribe}
                   onUnsubscribe={unsubscribe}
-                  accentColor={hideSearch ? "red" : "white"}
                   viewAllHref={hideSearch ? undefined : "/dashboard/notification"}
                 />
               )}

@@ -9,12 +9,15 @@ export const NotificationDropdown: React.FC = () => {
   const { 
     notifications, 
     unreadCount, 
+    loading,
+    error,
     isSubscribed,
     subscribe,
     unsubscribe,
     deleteNotification,
     markAllRead,
-    handleNotificationClick
+    handleNotificationClick,
+    refresh
   } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
   const { isAuthenticated } = useAuthSession();
@@ -36,7 +39,7 @@ export const NotificationDropdown: React.FC = () => {
         }}
       >
         <Bell size={20} className="group-hover:text-[color:var(--foreground)] transition-colors" />
-        {isAuthenticated && isSubscribed && unreadCount > 0 && (
+        {isAuthenticated && unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 bg-[#E50914] text-white font-black rounded-full flex items-center justify-center text-[9px] shadow-[0_0_10px_rgba(229,9,20,0.7)] animate-in zoom-in duration-300">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -79,10 +82,11 @@ export const NotificationDropdown: React.FC = () => {
             deleteNotification(id);
           }}
           isSubscribed={isSubscribed}
-          onSubscribe={subscribe}
           onUnsubscribe={unsubscribe}
-          accentColor="red"
           viewAllHref="/dashboard/notification"
+          loading={loading}
+          error={error}
+          onRetry={refresh}
         />
       </div>
     </div>
