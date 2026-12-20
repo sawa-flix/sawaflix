@@ -33,7 +33,7 @@ export function ReelOverlay({ video, isFollowing, isActive, isDesktop, portalTar
   const channelName = isSawaflix ? 'SawaFlix' : (video.channelTitle || 'YouTube Channel');
   const avatarUrl = isSawaflix
     ? '/logos_and_pwas/android-chrome-192x192.png'
-    : (video as any).channelAvatar || creatorAvatarUrl(video.channelTitle, video.origin);
+    : (video as Video & { channelAvatar?: string }).channelAvatar || creatorAvatarUrl(video.channelTitle, video.origin);
 
   const overlayContent = (
     <div className={`pointer-events-none z-20 ${isDesktop ? 'w-full' : 'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4 pb-6 pr-20'}`}>
@@ -70,13 +70,13 @@ export function ReelOverlay({ video, isFollowing, isActive, isDesktop, portalTar
         </button>
       </div>
 
-      <p className={`mt-3 line-clamp-2 text-sm ${isDesktop ? 'text-[color:var(--foreground)]' : 'text-white/90'}`}>{video.title}</p>
+      <p className={`mt-3 line-clamp-2 text-sm ${isDesktop ? 'text-[color:var(--foreground)]' : 'text-white drop-shadow-sm'}`}>{video.title}</p>
 
       {hashtags.length > 0 && (
-        <p className={`mt-1 truncate text-sm font-semibold ${isDesktop ? 'text-[color:var(--muted-foreground)]' : 'text-white/70'}`}>{hashtags.join(' ')}</p>
+        <p className={`mt-1 line-clamp-1 text-sm font-semibold ${isDesktop ? 'text-[color:var(--muted-foreground)]' : 'text-white/75'}`}>{hashtags.join(' ')}</p>
       )}
 
-      <div className={`mt-2 flex items-center gap-2 text-xs font-medium ${isDesktop ? 'text-[color:var(--muted-foreground)]' : 'text-white/50'}`}>
+      <div className={`mt-2 flex items-center gap-2 text-xs font-medium ${isDesktop ? 'text-[color:var(--muted-foreground)]' : 'text-white/65'}`}>
         {video.viewCount && <span>{formatCount(video.viewCount)} views</span>}
         {video.viewCount && relativeTime && <span aria-hidden="true">•</span>}
         {relativeTime && <span>{relativeTime}</span>}

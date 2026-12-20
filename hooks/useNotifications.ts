@@ -75,18 +75,7 @@ export function useNotifications() {
   const fetchNotifications = useCallback(async () => {
     try {
       setLoading(true);
-
-      // Users should ONLY see notifications if they subscribed to notifications
-      if (typeof window !== 'undefined') {
-        const local = localStorage.getItem('sawaflix_subscribed_notifications');
-        const perm = 'Notification' in window ? Notification.permission : 'default';
-        if (local !== 'true' && perm !== 'granted') {
-          setNotifications([]);
-          setUnreadCount(0);
-          setLoading(false);
-          return;
-        }
-      }
+      setError(null);
 
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
@@ -108,7 +97,10 @@ export function useNotifications() {
         .order('created_at', { ascending: false })
         .limit(50);
 
-        if (!fetchError && data) {
+        if (fetchError) {
+          throw new Error(fetchError.message);
+        }
+        if (data) {
           supabaseNotifs = data.map(mapNotification);
         }
 
@@ -185,10 +177,6 @@ export function useNotifications() {
       setLoading(false);
     }
   }, [supabase]);
-
-  const fetchUnreadCount = useCallback(async () => {
-    fetchNotifications();
-  }, [fetchNotifications]);
 
   const markAsRead = async (id: string) => {
     try {
@@ -332,8 +320,6 @@ export function useNotifications() {
 
   useEffect(() => {
     fetchNotifications();
-    fetchUnreadCount();
-
     let isMounted = true;
 
     const setupRealtime = async () => {
@@ -380,10 +366,11 @@ export function useNotifications() {
           { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
           (payload) => {
             const updatedNotif = mapNotification(payload.new);
-            setNotifications((prev) =>
-              prev.map((n) => (n.id === updatedNotif.id ? updatedNotif : n))
-            );
-            fetchUnreadCount();
+            setNotifications((prev) => {
+              const next = prev.map((n) => (n.id === updatedNotif.id ? updatedNotif : n));
+              setUnreadCount(next.filter((n) => !n.read).length);
+              return next;
+            });
           }
         )
         .on(
@@ -391,8 +378,11 @@ export function useNotifications() {
           { event: 'DELETE', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
           (payload) => {
             const deletedId = payload.old.id;
-            setNotifications((prev) => prev.filter((n) => n.id !== deletedId));
-            fetchUnreadCount();
+            setNotifications((prev) => {
+              const next = prev.filter((n) => n.id !== deletedId);
+              setUnreadCount(next.filter((n) => !n.read).length);
+              return next;
+            });
           }
         )
         .subscribe((status, err) => {
@@ -422,7 +412,7 @@ export function useNotifications() {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run once on mount — fetchNotifications/fetchUnreadCount are stable useCallbacks
+  }, []); // Run once on mount — fetchNotifications is a stable useCallback
 
   return {
     notifications,

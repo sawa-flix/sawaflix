@@ -20,6 +20,7 @@ import AnnouncementBanner from './AnnouncementBanner';
 import { LanguageDetectionBanner } from './LanguageDetectionBanner';
 import { useAuthSession } from '../../hooks/useAuthSession';
 import ProfileCompletionWizard from './ProfileCompletionWizard';
+import MobileContinueSection from './MobileContinueSection';
 
 const DashboardWrapper = ({ children }) => {
   const pathname = usePathname();
@@ -179,8 +180,8 @@ const DashboardWrapper = ({ children }) => {
         {/* Language Detection Banner */}
         <LanguageDetectionBanner />
 
-        {/* Global Announcement Banner */}
-        <AnnouncementBanner />
+        {/* Keep the full-screen Reels viewer clear of the fixed promo banner. */}
+        {!isReelsRoute && <AnnouncementBanner />}
 
         {/* No top padding reserved on phones while on Reels — Header renders
             transparent there (just floating back/search/mute buttons), so
@@ -237,6 +238,7 @@ const DashboardWrapper = ({ children }) => {
                   : 'px-4 sm:px-8 lg:px-10 py-8 w-full max-w-[1920px] mx-auto transition-all duration-500 pb-40'
               }
             >
+              {!isReelsRoute && <MobileContinueSection />}
               {children}
             </div>
           </main>

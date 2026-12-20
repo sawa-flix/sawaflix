@@ -33,9 +33,15 @@ import MovieVideoPlayer from '@/components/Movie/MovieVideoPlayer';
 import { MovieCard, MovieEpisodeGuide } from '@/components/Movie';
 import PremiumPreviewCheckout from '@/components/Movie/PremiumPreviewCheckout';
 import { clearMovieProgress, formatMovieTime, getMovieProgress, type MovieProgressEntry } from '@/components/Movie/movieProgress';
+import { formatRelativeTime } from '@/utils/reels/reelHelpers';
 import { useDownload } from '@/contexts/DownloadContext';
 import CircularProgress from '@/components/CircularProgress';
 import { getOfflineVideoObjectURL } from '@/lib/offlineStorage';
+import { useAuthSession } from '@/hooks/useAuthSession';
+import { useAuthModal } from '@/contexts/AuthModalContext';
+import { useVideoStats, patchStatsCache } from '@/hooks/useVideoStats';
+import { useComments } from '@/hooks/useComments';
+import { videoInteractivityService } from '@/services/videoInteractivityService';
 
 const MOVIE_SELECTION_EVENT = 'sawaflix:movie-selection';
 
@@ -61,10 +67,11 @@ export default function MovieDetailsPage() {
   const [savedProgress, setSavedProgress] = useState<MovieProgressEntry | null>(null);
   const [startFromSeconds, setStartFromSeconds] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
-  const [likesCount, setLikesCount] = useState(342);
-  const [showComments, setShowComments] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
   const [offlineVideoUrl, setOfflineVideoUrl] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState('');
+  const [isPostingComment, setIsPostingComment] = useState(false);
 
   const {
     isDownloaded: checkIsDownloaded,
@@ -73,6 +80,36 @@ export default function MovieDetailsPage() {
     startDownload,
     deleteDownload,
   } = useDownload();
+
+  const { user, isAuthenticated } = useAuthSession();
+  const { openAuthModal } = useAuthModal();
+
+  // Content id for likes/comments: the movie/episode currently being viewed.
+  // Computed early (before any conditional return below) so these hooks are
+  // always called in the same order, per the rules of hooks.
+  const movieContentId = selectedMovie?.id ?? null;
+  const { stats: movieStats } = useVideoStats(movieContentId);
+  const {
+    comments: movieComments,
+    loading: movieCommentsLoading,
+    error: movieCommentsError,
+    isOpen: showComments,
+    setIsOpen: setShowComments,
+    addComment: addMovieComment,
+  } = useComments(movieContentId);
+
+  const likesHydratedRef = useRef(false);
+  useEffect(() => {
+    if (likesHydratedRef.current || !movieStats) return;
+    setIsLiked(Boolean(movieStats.isLiked));
+    setLikesCount(parseInt(movieStats.likeCount || '0', 10) || 0);
+    likesHydratedRef.current = true;
+  }, [movieStats]);
+
+  useEffect(() => {
+    // Reset like hydration when navigating to a different movie/episode
+    likesHydratedRef.current = false;
+  }, [movieContentId]);
 
   const episodeScrollRef = useRef<HTMLDivElement>(null);
   const autoAdvanceStartedRef = useRef(false);
@@ -333,6 +370,63 @@ export default function MovieDetailsPage() {
   const description = selectedMovie.description?.trim() || '';
   const shortDescription = description.length > 180 ? description.slice(0, 180) + '...' : description;
 
+  const handleLike = () => {
+    if (!isAuthenticated) {
+      openAuthModal('to like movies');
+      return;
+    }
+    if (!movieContentId) return;
+
+    const nextLiked = !isLiked;
+    setIsLiked(nextLiked);
+    setLikesCount((prev) => Math.max(0, prev + (nextLiked ? 1 : -1)));
+
+    videoInteractivityService
+      .toggleLike(movieContentId)
+      .then((res) => {
+        const resolvedLiked = typeof res.liked === 'boolean' ? res.liked : nextLiked;
+        const resolvedCount = typeof res.likesCount === 'number' ? res.likesCount : likesCount;
+        setIsLiked(resolvedLiked);
+        setLikesCount(resolvedCount);
+        patchStatsCache(movieContentId, { isLiked: resolvedLiked, likeCount: String(resolvedCount) });
+      })
+      .catch((err) => {
+        console.error('[MovieDetailsPage] Like failed:', err);
+        setIsLiked(!nextLiked);
+        setLikesCount((prev) => Math.max(0, prev + (nextLiked ? -1 : 1)));
+      });
+  };
+
+  const handleSendComment = async () => {
+    if (!isAuthenticated) {
+      openAuthModal('to comment on movies');
+      return;
+    }
+    const text = commentText.trim();
+    if (!text || !movieContentId || isPostingComment) return;
+
+    const authorName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'You';
+    const authorAvatar = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '';
+
+    setIsPostingComment(true);
+    try {
+      const result = await videoInteractivityService.postComment(movieContentId, text);
+      addMovieComment({
+        id: result.comment.id,
+        author: result.comment.userName || authorName,
+        authorProfileImage: result.comment.userAvatar || authorAvatar,
+        text: result.comment.content,
+        likeCount: 0,
+        publishedAt: result.comment.createdAt,
+      });
+      setCommentText('');
+    } catch (err) {
+      console.error('[MovieDetailsPage] Comment post failed:', err);
+    } finally {
+      setIsPostingComment(false);
+    }
+  };
+
   return (
     <>
       {isPlaying ? (
@@ -367,10 +461,7 @@ export default function MovieDetailsPage() {
             <div className="mt-4 flex items-center gap-3 px-1">
               <button
                 type="button"
-                onClick={() => {
-                  setIsLiked(!isLiked);
-                  setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
-                }}
+                onClick={handleLike}
                 className="flex flex-col items-center gap-1 cursor-pointer group"
               >
                 <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-all ${
@@ -832,49 +923,69 @@ export default function MovieDetailsPage() {
                     </div>
 
                     <div className="mb-4 space-y-4">
-                      <div className="rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-4">
-                        <div className="mb-2 flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-full bg-[color:var(--surface)] flex items-center justify-center">
-                            <span className="text-sm font-bold">N</span>
+                      {movieCommentsLoading && movieComments.length === 0 ? (
+                        [0, 1].map((item) => (
+                          <div key={item} className="animate-pulse rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-4">
+                            <div className="mb-2 flex items-center gap-3">
+                              <div className="h-8 w-8 rounded-full bg-[color:var(--surface-hover)]" />
+                              <div className="space-y-1.5">
+                                <div className="h-3 w-20 rounded bg-[color:var(--surface-hover)]" />
+                                <div className="h-2.5 w-14 rounded bg-[color:var(--surface-hover)]" />
+                              </div>
+                            </div>
+                            <div className="h-3 w-full rounded bg-[color:var(--surface-hover)]" />
                           </div>
-                          <div>
-                            <p className="text-sm font-bold text-[color:var(--foreground)]">Nadia</p>
-                            <p className="text-xs text-[color:var(--muted-foreground)]">2 hours ago</p>
-                          </div>
-                        </div>
-                        <p className="text-sm leading-relaxed text-[color:var(--foreground-secondary)]">
-                          A beautiful story. The cast was excellent and the cinematography was stunning!
+                        ))
+                      ) : movieCommentsError && movieComments.length === 0 ? (
+                        <p className="text-sm text-[color:var(--muted-foreground)]">
+                          Comments could not load. Please try again shortly.
                         </p>
-                      </div>
-
-                      <div className="rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-4">
-                        <div className="mb-2 flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-full bg-[color:var(--surface)] flex items-center justify-center">
-                            <span className="text-sm font-bold">K</span>
-                          </div>
-                          <div>
-                            <p className="text-sm font-bold text-[color:var(--foreground)]">Kevin</p>
-                            <p className="text-xs text-[color:var(--muted-foreground)]">5 hours ago</p>
-                          </div>
-                        </div>
-                        <p className="text-sm leading-relaxed text-[color:var(--foreground-secondary)]">
-                          More Cameroon cinema like this, please. This was absolutely fantastic!
+                      ) : movieComments.length === 0 ? (
+                        <p className="text-sm text-[color:var(--muted-foreground)]">
+                          No comments yet. Be the first to share your thoughts.
                         </p>
-                      </div>
+                      ) : (
+                        movieComments.map((c) => (
+                          <div key={c.id} className="rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-4">
+                            <div className="mb-2 flex items-center gap-3">
+                              <div className="h-8 w-8 rounded-full bg-[color:var(--surface)] flex items-center justify-center overflow-hidden">
+                                {c.authorProfileImage ? (
+                                  <Image src={c.authorProfileImage} alt={c.author} width={32} height={32} className="h-full w-full object-cover" unoptimized />
+                                ) : (
+                                  <span className="text-sm font-bold text-[color:var(--foreground)]">{c.author.charAt(0).toUpperCase()}</span>
+                                )}
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-[color:var(--foreground)]">{c.author}</p>
+                                <p className="text-xs text-[color:var(--muted-foreground)]">{formatRelativeTime(c.publishedAt)}</p>
+                              </div>
+                            </div>
+                            <p className="text-sm leading-relaxed text-[color:var(--foreground-secondary)]">
+                              {c.text}
+                            </p>
+                          </div>
+                        ))
+                      )}
                     </div>
 
                     <div className="rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-4">
                       <textarea
+                        value={commentText}
+                        onChange={(e) => setCommentText(e.target.value)}
                         placeholder="Add a comment..."
                         rows={3}
-                        className="w-full resize-none bg-transparent text-sm text-[color:var(--foreground)] outline-none placeholder:text-[color:var(--muted-foreground)]"
+                        maxLength={1500}
+                        disabled={isPostingComment}
+                        className="w-full resize-none bg-transparent text-sm text-[color:var(--foreground)] outline-none placeholder:text-[color:var(--muted-foreground)] disabled:opacity-60"
                       />
                       <div className="mt-3 flex justify-end">
                         <button
                           type="button"
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[color:var(--foreground)] px-4 py-2 text-sm font-bold text-[color:var(--background)] transition-opacity hover:opacity-85"
+                          onClick={handleSendComment}
+                          disabled={!commentText.trim() || isPostingComment}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[color:var(--foreground)] px-4 py-2 text-sm font-bold text-[color:var(--background)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          Post Comment
+                          {isPostingComment ? 'Posting...' : 'Post Comment'}
                         </button>
                       </div>
                     </div>

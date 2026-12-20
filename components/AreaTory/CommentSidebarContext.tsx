@@ -6,9 +6,9 @@ import StoryCommentsSection from './StoryCommentsSection';
 type CommentSidebarContextType = {
   isOpen: boolean;
   storyId: string | null;
-  open: (storyId: string, storyTitle: string, initialComments: number) => void;
+  open: (storyId: string, storyTitle: string) => void;
   close: () => void;
-  toggle: (storyId: string, storyTitle: string, initialComments: number) => void;
+  toggle: (storyId: string, storyTitle: string) => void;
   updateStats?: (storyId: string, updates: Partial<{ likesCount: number; viewsCount: number; commentsCount: number }>) => void;
 };
 
@@ -29,28 +29,26 @@ export const CommentSidebarProvider = ({
 }) => {
   const [openStoryId, setOpenStoryId] = useState<string | null>(null);
   const [openStoryTitle, setOpenStoryTitle] = useState<string>('');
-  const [openInitialComments, setOpenInitialComments] = useState<number>(0);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const open = (id: string, title: string, initialComments: number) => {
+  const open = (id: string, title: string) => {
     setOpenStoryId(id);
     setOpenStoryTitle(title);
-    setOpenInitialComments(initialComments);
   };
 
   const close = () => {
     setOpenStoryId(null);
   };
 
-  const toggle = (id: string, title: string, initialComments: number) => {
+  const toggle = (id: string, title: string) => {
     if (openStoryId === id) {
       close();
     } else {
-      open(id, title, initialComments);
+      open(id, title);
     }
   };
 
@@ -73,7 +71,6 @@ export const CommentSidebarProvider = ({
               key={`comment-sidebar-${openStoryId}`}
               storyId={openStoryId}
               storyTitle={openStoryTitle}
-              initialComments={openInitialComments}
               onClose={close}
               onStatsUpdate={onUpdateStats}
             />
@@ -89,12 +86,11 @@ export const CommentSidebarProvider = ({
 type CommentSidebarProps = {
   storyId: string;
   storyTitle: string;
-  initialComments: number;
   onClose: () => void;
   onStatsUpdate?: (storyId: string, updates: Partial<{ likesCount: number; viewsCount: number; commentsCount: number }>) => void;
 };
 
-const CommentSidebar = ({ storyId, storyTitle, initialComments, onClose, onStatsUpdate }: CommentSidebarProps) => {
+const CommentSidebar = ({ storyId, storyTitle, onClose, onStatsUpdate }: CommentSidebarProps) => {
   const [isDesktop, setIsDesktop] = useState(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth >= 1024;
@@ -128,7 +124,7 @@ const CommentSidebar = ({ storyId, storyTitle, initialComments, onClose, onStats
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           onClick={onClose}
-          className="fixed inset-0 z-[9998] bg-black/70 backdrop-blur-sm"
+          className="fixed inset-x-0 bottom-0 top-14 z-[39] bg-black/45 backdrop-blur-sm"
         />
       )}
 
@@ -136,6 +132,7 @@ const CommentSidebar = ({ storyId, storyTitle, initialComments, onClose, onStats
       <motion.aside
         role="dialog"
         aria-label="Story Comments"
+        aria-modal={!isDesktop}
         variants={panelVariants}
         initial="hidden"
         animate="visible"
@@ -151,21 +148,21 @@ const CommentSidebar = ({ storyId, storyTitle, initialComments, onClose, onStats
         }}
         className={
           isDesktop
-            ? 'fixed inset-y-0 right-0 z-[9999] flex w-[380px] sm:w-[420px] flex-col border-l border-[color:var(--border)] bg-[color:var(--surface)] shadow-2xl overflow-hidden'
-            : 'fixed inset-x-0 bottom-0 z-[9999] flex h-[78vh] max-h-[85vh] flex-col rounded-t-3xl border-t border-[color:var(--border)] bg-[color:var(--surface)] shadow-[0_-12px_40px_rgba(0,0,0,0.4)] overflow-hidden'
+            ? 'fixed top-14 bottom-0 right-0 z-40 flex w-[380px] xl:w-[420px] flex-col border-l border-[color:var(--border)] bg-[color:var(--surface)] shadow-2xl overflow-hidden'
+            : 'fixed inset-x-0 bottom-0 z-40 flex h-[78vh] max-h-[85vh] flex-col rounded-t-3xl border-t border-[color:var(--border)] bg-[color:var(--surface)] shadow-[0_-12px_40px_rgba(0,0,0,0.25)] overflow-hidden'
         }
       >
         {/* High-Performance African Indigo Textile / Sawai Pattern Background */}
         <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none opacity-20 dark:opacity-30 dark:mix-blend-screen"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none opacity-[0.04] dark:opacity-20 dark:mix-blend-screen"
           style={{ backgroundImage: "url('/logos_and_pwas/sawai.svg')" }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[color:var(--surface)]/95 via-[color:var(--surface)]/85 to-[color:var(--surface)]/98 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[color:var(--surface)]/95 via-[color:var(--surface)]/90 to-[color:var(--surface)]/98 pointer-events-none" />
 
         {/* Mobile Swipe / Drag Handle */}
         {!isDesktop && (
           <div className="relative z-10 pt-3 pb-2 flex justify-center w-full shrink-0 bg-[color:var(--surface)]/90 backdrop-blur-md cursor-grab active:cursor-grabbing border-b border-[color:var(--border)]">
-            <div className="h-1.5 w-12 rounded-full bg-[color:var(--muted-foreground)]/30" />
+            <div className="h-1.5 w-12 rounded-full bg-[color:var(--muted-foreground)]/35" />
           </div>
         )}
 
@@ -173,7 +170,6 @@ const CommentSidebar = ({ storyId, storyTitle, initialComments, onClose, onStats
           storyId={storyId}
           storyTitle={storyTitle}
           isSidebarMode={true}
-          isDesktop={isDesktop}
           onClose={onClose}
           onCommentCountChange={(newCount) => onStatsUpdate?.(storyId, { commentsCount: newCount })}
         />

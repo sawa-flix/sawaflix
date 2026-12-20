@@ -199,11 +199,26 @@ export const notificationService = {
     actorId?: string;
     actorName?: string;
     actorImage?: string;
+    eventId?: string;
   }): Promise<number> {
     try {
       const supabase = await createAdminClient();
       
       const userIdsSet = new Set<string>();
+
+      // Deduplicate admin/broadcast notifications by eventId before fetching users or inserting rows.
+      if (notificationData.eventId) {
+        const { data: existing } = await supabase
+          .from('notifications')
+          .select('id')
+          .contains('data', { eventId: notificationData.eventId })
+          .limit(1)
+          .maybeSingle();
+        if (existing) {
+          console.log(`[NotificationService] Duplicate event ignored: ${notificationData.eventId}`);
+          return 0;
+        }
+      }
 
       // 1. Fetch from public.users table
       try {
@@ -224,7 +239,7 @@ export const notificationService = {
           perPage: 1000,
         });
         if (!authError && authData?.users && Array.isArray(authData.users)) {
-          authData.users.forEach((u) => { if (u.id) userIdsSet.add(u.id); });
+          (authData.users as unknown as Array<{ id?: string }>).forEach((u) => { if (u.id) userIdsSet.add(u.id); });
         }
       } catch (err) {
         console.warn("Could not query auth.admin.listUsers():", err);
@@ -250,6 +265,7 @@ export const notificationService = {
           contentType: notificationData.contentType || 'story',
           category: notificationData.category || 'story',
           thumbnail: notificationData.thumbnail || null,
+          eventId: notificationData.eventId || null,
         }
       }));
 

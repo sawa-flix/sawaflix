@@ -1,37 +1,56 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { createClient, clearSupabaseAuthCookies } from '@/utils/supabase/client';
-import Image from 'next/image';
+import SawaflixLogo from '@/components/SawaflixLogo';
+import { useTheme } from '@/components/ThemeProvider';
 
 declare global {
   interface Window {
-    google?: any;
+    google?: {
+      accounts: {
+        id: {
+          initialize: (options: {
+            client_id: string;
+            callback: (response: GoogleCredentialResponse) => void;
+            auto_select: boolean;
+            cancel_on_tap_outside: boolean;
+          }) => void;
+          renderButton: (element: HTMLElement | null, options: {
+            theme: 'outline' | 'filled_black';
+            size: 'large';
+            width: number;
+            text: 'continue_with';
+            shape: 'rectangular';
+            logo_alignment: 'left';
+          }) => void;
+        };
+      };
+    };
   }
 }
 
-interface GoogleIdTokenPayload {
-  name?: string;
-  given_name?: string;
-  picture?: string;
+interface GoogleCredentialResponse {
+  credential?: string;
 }
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onAuthenticated?: (userId: string) => void | Promise<void>;
   /** Optional contextual message, e.g. "to like this video" */
   promptMessage?: string;
 }
 
-export default function AuthModal({ isOpen, onClose, promptMessage = 'to continue on SawaFlix' }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, onAuthenticated, promptMessage = 'to continue on SawaFlix' }: AuthModalProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const { theme } = useTheme();
 
-  const handleGoogleCredential = async (credentialResponse: any) => {
+  const handleGoogleCredential = useCallback(async (credentialResponse: GoogleCredentialResponse) => {
     setError(null);
     clearSupabaseAuthCookies();
 
@@ -40,7 +59,6 @@ export default function AuthModal({ isOpen, onClose, promptMessage = 'to continu
       return;
     }
 
-    setIsGoogleLoading(true);
     try {
       const supabase = createClient();
       const { data, error: signInError } = await supabase.auth.signInWithIdToken({
@@ -67,15 +85,14 @@ export default function AuthModal({ isOpen, onClose, promptMessage = 'to continu
       );
       if (syncError) console.error('Profile sync warning:', syncError.message);
 
+      await onAuthenticated?.(data.user.id);
       router.refresh();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Google Sign-In Error:', err);
-      setError(err?.message || 'Unable to continue with Google right now. Please try again.');
-    } finally {
-      setIsGoogleLoading(false);
+      setError(err instanceof Error ? err.message : 'Unable to continue with Google right now. Please try again.');
     }
-  };
+  }, [onAuthenticated, onClose, router]);
 
   // Initialize Google Sign-In button when modal opens
   useEffect(() => {
@@ -96,9 +113,9 @@ export default function AuthModal({ isOpen, onClose, promptMessage = 'to continu
         window.google.accounts.id.renderButton(
           document.getElementById('google-signin-button'),
           {
-            theme: 'outline',
+            theme: theme === 'dark' ? 'filled_black' : 'outline',
             size: 'large',
-            width: 350,
+            width: Math.max(260, Math.min(350, window.innerWidth - 48)),
             text: 'continue_with',
             shape: 'rectangular',
             logo_alignment: 'left',
@@ -120,12 +137,12 @@ export default function AuthModal({ isOpen, onClose, promptMessage = 'to continu
     } else {
       initializeGoogleSignIn();
     }
-  }, [isOpen]);
+  }, [handleGoogleCredential, isOpen, theme]);
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[99999] flex items-end justify-center p-0 sm:items-center sm:p-4">
           {/* Backdrop */}
           <motion.div
             key="auth-modal-backdrop"
@@ -134,86 +151,62 @@ export default function AuthModal({ isOpen, onClose, promptMessage = 'to continu
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md cursor-pointer"
+            className={`fixed inset-0 cursor-pointer backdrop-blur-md ${theme === 'dark' ? 'bg-[#090714]/80' : 'bg-slate-950/35'}`}
           />
 
           {/* Modal Card */}
           <motion.div
             key="auth-modal-card"
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 320 }}
-            className="relative z-10 w-full max-w-[390px] bg-[color:var(--surface)] border border-[color:var(--border)] rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.4)] p-6 sm:p-7 flex flex-col items-center backdrop-blur-2xl overflow-hidden transition-colors"
+            initial={{ opacity: 0, y: 32, scale: 1 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 32, scale: 1 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 340 }}
+            className={`relative z-10 flex max-h-[92dvh] w-full flex-col items-center overflow-y-auto rounded-t-[28px] border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-18px_70px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:w-full sm:max-w-[390px] sm:rounded-2xl sm:p-7 ${theme === 'dark' ? 'border-white/15 border-b-0 bg-[#100d1e]/98 text-white sm:border-b' : 'border-slate-200 border-b-0 bg-white/98 text-slate-950 sm:border-b'}`}
           >
+            <div className="mb-3 h-1 w-10 rounded-full bg-current opacity-20 sm:hidden" aria-hidden="true" />
             {/* Close button */}
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-lg text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface-hover)] transition-colors cursor-pointer z-30"
+              className={`absolute right-4 top-4 z-30 cursor-pointer rounded-lg p-2 transition-colors ${theme === 'dark' ? 'text-white/60 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-900/5 hover:text-slate-950'}`}
               aria-label="Close modal"
             >
               <X size={18} />
             </button>
 
             {/* Logo */}
-            <div className="relative w-36 h-10 mb-5 flex items-center justify-center">
-              {/* Dark mode logo */}
-              <Image
-                src="/logos_and_pwas/headerLogo..png"
-                alt="SawaFlix"
-                width={160}
-                height={40}
-                className="h-8 w-auto object-contain block [[data-theme=light]_&]:hidden"
-                priority
-              />
-              {/* Light mode logo */}
-              <Image
-                src="/logos_and_pwas/sawa.svg"
-                alt="SawaFlix"
-                width={245}
-                height={57}
-                className="h-8 w-auto object-contain hidden [[data-theme=light]_&]:block"
-                priority
-              />
+            <div className="relative mb-5 flex h-10 w-full items-center justify-center">
+              <SawaflixLogo className="scale-90" theme={theme} />
             </div>
 
             {/* Heading & Subtitle */}
-            <div className="text-center space-y-2 mb-6">
-              <h2 className="text-[color:var(--foreground)] font-bold text-xl sm:text-[22px] tracking-tight">
+            <div className="mb-6 space-y-2 text-center">
+              <p className={`mb-1 text-[9px] font-bold uppercase tracking-[0.24em] ${theme === 'dark' ? 'text-white/55' : 'text-slate-500'}`}>SawaFlix <span className="px-1 opacity-35">/</span> Cameroon</p>
+              <h2 className="text-xl font-black tracking-tight sm:text-[22px]">
                 Sign in {promptMessage}
               </h2>
-              <p className="text-[color:var(--muted-foreground)] text-xs sm:text-[13px] leading-relaxed max-w-[280px] mx-auto">
+              <p className={`mx-auto max-w-[280px] text-xs leading-relaxed sm:text-[13px] ${theme === 'dark' ? 'text-white/65' : 'text-slate-600'}`}>
                 Join thousands watching and sharing authentic Cameroonian entertainment.
               </p>
             </div>
 
             {/* Error message */}
             {error && (
-              <div className="w-full mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-xs text-center font-medium">
+              <div className={`mb-4 w-full rounded-lg border px-3 py-2 text-center text-xs font-medium ${theme === 'dark' ? 'border-white/15 bg-white/[0.06] text-white/80' : 'border-slate-200 bg-slate-100 text-slate-700'}`}>
                 {error}
               </div>
             )}
 
-            {/* Google Sign In Button — Native Google Popup */}
-            <div className="relative w-full mb-5">
-              <div
-                id="google-signin-button"
-                className="w-full"
-              />
+            <div className="relative mb-5 w-full">
+              <div id="google-signin-button" className="w-full" />
             </div>
 
-            {/* Terms and Privacy Footer */}
-            <p className="text-[color:var(--muted-foreground)] text-[11px] text-center leading-relaxed">
+            <p className={`text-center text-[11px] leading-relaxed ${theme === 'dark' ? 'text-white/55' : 'text-slate-500'}`}>
               By continuing, you agree to our{' '}
-              <a href="/terms" className="text-[color:var(--foreground)] hover:underline transition-colors font-medium" target="_blank" rel="noreferrer">
-                Terms
-              </a>{' '}
-              and{' '}
-              <a href="/privacy" className="text-[color:var(--foreground)] hover:underline transition-colors font-medium" target="_blank" rel="noreferrer">
-                Privacy Policy
-              </a>
-              .
+              <a href="/terms" className={`font-semibold transition-colors hover:underline ${theme === 'dark' ? 'text-white/80 hover:text-white' : 'text-slate-800 hover:text-slate-950'}`} target="_blank" rel="noreferrer">Terms</a>{' '}and{' '}
+              <a href="/privacy" className={`font-semibold transition-colors hover:text-white hover:underline ${theme === 'dark' ? 'text-white/80 hover:text-white' : 'text-slate-800 hover:text-slate-950'}`} target="_blank" rel="noreferrer">Privacy Policy</a>.
             </p>
+
+            <div className={`pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_70%)] ${theme === 'dark' ? 'opacity-[0.08]' : 'opacity-[0.045]'}`} style={{ backgroundImage: "url('/logos_and_pwas/sawai.svg')", backgroundSize: '360px auto', backgroundRepeat: 'repeat' }} />
           </motion.div>
         </div>
       )}

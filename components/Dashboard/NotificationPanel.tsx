@@ -12,9 +12,7 @@ import {
   Film, 
   Heart, 
   MessageSquare, 
-  X,
-  Sparkles,
-  ShieldCheck
+  X
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -36,15 +34,16 @@ interface NotificationPanelProps {
   subtitle?: string;
   notifications: NotificationItemData[];
   unreadCount: number;
+  loading?: boolean;
+  error?: string | null;
   onMarkAllRead: () => void;
+  onRetry?: () => void;
   onClose: () => void;
   onItemClick: (id: string, contentId?: string) => void;
   onDismissItem?: (id: string) => void;
   isSubscribed?: boolean;
-  onSubscribe?: () => Promise<boolean | void> | void;
   onUnsubscribe?: () => void;
   viewAllHref?: string;
-  accentColor?: 'red' | 'blue' | 'white';
 }
 
 function formatRelativeTime(timestamp: Date | string | number): string {
@@ -125,23 +124,13 @@ const NotificationPanel = ({
   onItemClick,
   onDismissItem,
   isSubscribed = true,
-  onSubscribe,
   onUnsubscribe,
   viewAllHref,
-  accentColor = 'red'
+  loading = false,
+  error = null,
+  onRetry,
 }: NotificationPanelProps) => {
   const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'blogs'>('all');
-  const [isSubscribing, setIsSubscribing] = useState(false);
-
-  const handleSubscribeClick = async () => {
-    if (!onSubscribe) return;
-    setIsSubscribing(true);
-    try {
-      await onSubscribe();
-    } finally {
-      setIsSubscribing(false);
-    }
-  };
 
   const filteredNotifications = notifications.filter((n) => {
     if (activeTab === 'unread') return !n.read;
@@ -176,7 +165,7 @@ const NotificationPanel = ({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-semibold text-[color:var(--foreground)] tracking-tight">{title}</h3>
-              {isSubscribed && unreadCount > 0 && (
+              {unreadCount > 0 && (
                 <span className="px-2 py-0.5 bg-[#E50914] text-white rounded-full text-[10px] font-bold shadow-[0_0_8px_rgba(229,9,20,0.5)]">
                   {unreadCount} new
                 </span>
@@ -187,19 +176,19 @@ const NotificationPanel = ({
                 <>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <p className="text-[11px] text-[color:var(--muted-foreground)] font-medium">
-                    {subtitle || (unreadCount > 0 ? `${unreadCount} unread updates` : 'Subscribed • All caught up')}
+                    {subtitle || (unreadCount > 0 ? `${unreadCount} unread updates` : 'Background alerts enabled')}
                   </p>
                 </>
               ) : (
                 <p className="text-[11px] text-[color:var(--muted-foreground)] font-medium">
-                  Subscription required
+                  {subtitle || (unreadCount > 0 ? `${unreadCount} unread updates` : 'Inbox ready')}
                 </p>
               )}
             </div>
           </div>
         </div>
 
-        {isSubscribed && unreadCount > 0 && (
+        {unreadCount > 0 && (
           <button 
             onClick={onMarkAllRead}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[color:var(--surface)] hover:bg-[color:var(--surface-hover)] text-[color:var(--foreground)]
@@ -213,49 +202,8 @@ const NotificationPanel = ({
         )}
       </div>
 
-      {/* When NOT subscribed: Display elegant Subscription Prompt */}
-      {!isSubscribed ? (
-        <div className="p-7 text-center flex flex-col items-center justify-center flex-1 my-auto">
-          <div className="relative mb-5">
-            <div className="w-16 h-16 rounded-2xl bg-[color:var(--surface)] border border-[color:var(--border)] flex items-center justify-center shadow-xl">
-              <Bell size={26} className="text-[#E50914] animate-bounce" style={{ animationDuration: '2.5s' }} />
-            </div>
-            <div className="absolute -bottom-1 -right-1 p-1 bg-[color:var(--surface-elevated)] rounded-full border border-[color:var(--border)] shadow-md">
-              <Sparkles size={13} className="text-amber-400" />
-            </div>
-          </div>
-
-          <h4 className="text-base font-bold text-[color:var(--foreground)] tracking-tight mb-1.5">
-            Subscribe to Notifications
-          </h4>
-          <p className="text-xs text-[color:var(--muted-foreground)] max-w-xs leading-relaxed mb-6">
-            Get real-time alerts whenever fresh movies, cultural reels, exclusive music drops, and community articles arrive on SawaFlix.
-          </p>
-
-          <button
-            onClick={handleSubscribeClick}
-            disabled={isSubscribing}
-            className="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#E50914] to-[#B80710] hover:from-red-600 hover:to-red-700 
-                       text-white font-bold text-xs tracking-wide shadow-[0_8px_25px_rgba(229,9,20,0.35)] 
-                       transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-60"
-            type="button"
-          >
-            <Bell size={14} className="fill-white" />
-            <span>{isSubscribing ? 'Enabling...' : 'Enable Notifications'}</span>
-          </button>
-
-          <div className="flex items-center gap-3 mt-4 text-[10px] text-[color:var(--muted-foreground)] font-medium">
-            <span className="flex items-center gap-1">
-              <ShieldCheck size={12} className="text-emerald-500" />
-              Privacy protected
-            </span>
-            <span>•</span>
-            <span>Free updates</span>
-            <span>•</span>
-            <span>Unsubscribe anytime</span>
-          </div>
-        </div>
-      ) : (
+      {/* Notifications inbox: browser push subscription is optional */}
+      {(
         <>
           {/* Filter Tabs */}
           <div className="px-4 py-2 bg-[color:var(--background-secondary)] border-b border-[color:var(--border)] flex items-center gap-1.5 shrink-0">
@@ -304,18 +252,39 @@ const NotificationPanel = ({
               scrollbarColor: 'var(--muted-foreground) transparent',
             }}
           >
-            {filteredNotifications.length === 0 ? (
-              <div className="px-6 py-14 text-center">
-                <div className="w-14 h-14 bg-[color:var(--surface)] rounded-2xl flex items-center justify-center mx-auto mb-3 border border-[color:var(--border)] shadow-inner">
+            {loading ? (
+              <div className="min-h-[260px] flex-1 space-y-3 p-4" aria-label="Loading notifications">
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="flex animate-pulse gap-3 rounded-xl border border-[color:var(--border)] p-3">
+                    <div className="h-10 w-10 shrink-0 rounded-full bg-[color:var(--surface-hover)]" />
+                    <div className="flex-1 space-y-2 py-1">
+                      <div className="h-3 w-2/3 rounded bg-[color:var(--surface-hover)]" />
+                      <div className="h-2.5 w-full rounded bg-[color:var(--surface-hover)]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : error ? (
+              <div className="flex min-h-[260px] flex-1 flex-col items-center justify-center px-6 text-center">
+                <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]">
                   <Bell size={22} className="text-[color:var(--muted-foreground)]" />
                 </div>
-                <p className="text-sm font-bold text-[color:var(--foreground)] mb-1">
-                  {activeTab === 'unread' ? 'No unread notifications' : activeTab === 'blogs' ? 'No story alerts yet' : 'All caught up!'}
-                </p>
-                <p className="text-[11px] text-[color:var(--muted-foreground)] max-w-xs mx-auto leading-relaxed">
-                  {activeTab === 'blogs' 
-                    ? 'New blogs posted from editorial and creators will show up right here.' 
-                    : "You're completely up to date with community releases and stories."}
+                <h4 className="text-sm font-bold text-[color:var(--foreground)]">Notifications could not load</h4>
+                <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[color:var(--muted-foreground)]">{error}</p>
+                {onRetry && (
+                  <button type="button" onClick={onRetry} className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface-hover)] px-3 py-2 text-xs font-bold text-[color:var(--foreground)]">Try again</button>
+                )}
+              </div>
+            ) : filteredNotifications.length === 0 ? (
+              <div className="flex min-h-[260px] flex-col items-center justify-center px-6 text-center">
+                <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]">
+                  <Bell size={22} className="text-[color:var(--muted-foreground)]" />
+                </div>
+                <h4 className="text-sm font-bold text-[color:var(--foreground)]">
+                  {activeTab === 'unread' ? 'No unread notifications' : activeTab === 'blogs' ? 'No story alerts yet' : 'All caught up'}
+                </h4>
+                <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[color:var(--muted-foreground)]">
+                  New releases and community activity will appear here.
                 </p>
               </div>
             ) : (

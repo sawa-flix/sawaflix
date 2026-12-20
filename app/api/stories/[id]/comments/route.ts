@@ -41,43 +41,93 @@ export async function GET(
 
     const searchParams = req.nextUrl.searchParams;
     const sort = searchParams.get('sort') || 'top'; // 'top' | 'newest'
+    const requestedLimit = Number.parseInt(searchParams.get('limit') || '30', 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 50) : 30;
+    const cursor = searchParams.get('cursor');
 
-    // Optional user session for isLikedByMe
-    let currentUserId: string | null = null;
-    try {
-      const supabase = await createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) currentUserId = user.id;
-    } catch {
-      // Guest
-    }
+    // Resolve the optional user session in parallel with the public comment query.
+    const currentUserPromise = (async () => {
+      try {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        return user?.id ?? null;
+      } catch {
+        return null;
+      }
+    })();
 
-    // Fetch top-level comments with replies and likes
-    const comments = await prisma.storyComment.findMany({
-      where: {
-        storyId,
-        parentId: null,
-        isDeleted: false,
-      },
-      include: {
-        likes: true,
-        replies: {
-          where: { isDeleted: false },
-          include: {
-            likes: true,
-          },
-          orderBy: { createdAt: 'asc' },
+    // Load a bounded page and only the requesting user's like rows. Counts stay exact.
+    const [page, totalCount] = await Promise.all([
+      prisma.storyComment.findMany({
+        where: {
+          storyId,
+          parentId: null,
+          isDeleted: false,
         },
-      },
-      orderBy: sort === 'newest' 
-        ? { createdAt: 'desc' }
-        : { createdAt: 'desc' }, // We will sort 'top' in-memory by likes count
-    }).catch(() => []);
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        take: limit + 1,
+        select: {
+          id: true,
+          storyId: true,
+          userId: true,
+          userName: true,
+          userAvatar: true,
+          userRole: true,
+          content: true,
+          parentId: true,
+          isPinned: true,
+          createdAt: true,
+          _count: { select: { likes: true, replies: { where: { isDeleted: false } } } },
+          replies: {
+            where: { isDeleted: false },
+            select: {
+              id: true,
+              storyId: true,
+              userId: true,
+              userName: true,
+              userAvatar: true,
+              userRole: true,
+              content: true,
+              parentId: true,
+              isPinned: true,
+              createdAt: true,
+              _count: { select: { likes: true } },
+            },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          },
+        },
+        orderBy: sort === 'newest'
+          ? [{ createdAt: 'desc' }, { id: 'desc' }]
+          : [
+              { isPinned: 'desc' },
+              { likes: { _count: 'desc' } },
+              { replies: { _count: 'desc' } },
+              { createdAt: 'desc' },
+              { id: 'desc' },
+            ],
+      }).catch(() => []),
+      prisma.storyComment.count({ where: { storyId, isDeleted: false } }).catch(() => 0),
+    ]);
+
+    const hasMore = page.length > limit;
+    const comments = page.slice(0, limit);
+    const currentUserId = await currentUserPromise;
+    const visibleCommentIds = comments.flatMap((comment) => [
+      comment.id,
+      ...comment.replies.map((reply) => reply.id),
+    ]);
+    const likedCommentIds = currentUserId && visibleCommentIds.length > 0
+      ? await prisma.storyCommentLike.findMany({
+          where: { userId: currentUserId, commentId: { in: visibleCommentIds } },
+          select: { commentId: true },
+        }).catch(() => [])
+      : [];
+    const likedIds = new Set(likedCommentIds.map((like) => like.commentId));
 
     // Format comments and replies
     const formatted = comments.map(c => {
-      const likesCount = c.likes.length;
-      const isLikedByMe = currentUserId ? c.likes.some(l => l.userId === currentUserId) : false;
+      const likesCount = c._count.likes;
+      const isLikedByMe = likedIds.has(c.id);
 
       const formattedReplies = (c.replies || []).map(r => ({
         id: r.id,
@@ -90,8 +140,8 @@ export async function GET(
         parentId: r.parentId,
         isPinned: r.isPinned,
         createdAt: r.createdAt,
-        likesCount: r.likes.length,
-        isLikedByMe: currentUserId ? r.likes.some(l => l.userId === currentUserId) : false,
+        likesCount: r._count.likes,
+        isLikedByMe: likedIds.has(r.id),
       }));
 
       return {
@@ -108,26 +158,20 @@ export async function GET(
         likesCount,
         isLikedByMe,
         replies: formattedReplies,
-        repliesCount: formattedReplies.length,
+        repliesCount: c._count.replies,
       };
     });
 
-    if (sort === 'top') {
-      formatted.sort((a, b) => {
-        if (a.isPinned && !b.isPinned) return -1;
-        if (!a.isPinned && b.isPinned) return 1;
-        return (b.likesCount + b.repliesCount * 2) - (a.likesCount + a.repliesCount * 2);
-      });
-    }
-
     return NextResponse.json({
       comments: formatted,
-      totalCount: formatted.length,
+      totalCount,
+      hasMore,
+      nextCursor: hasMore ? comments[comments.length - 1]?.id ?? null : null,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[StoryComments GET API Error]:', error);
     return NextResponse.json(
-      { error: 'Internal server error', details: error?.message },
+      { error: 'Internal server error', details: error instanceof Error ? error.message : undefined },
       { status: 500 }
     );
   }
@@ -279,10 +323,10 @@ export async function POST(
         repliesCount: 0,
       },
     }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[StoryComments POST API Error]:', error);
     return NextResponse.json(
-      { error: 'Internal server error', details: error?.message },
+      { error: 'Internal server error', details: error instanceof Error ? error.message : undefined },
       { status: 500 }
     );
   }

@@ -8,11 +8,13 @@ import {
   Film,
   Music,
   Tv,
-  Video
+  Video,
+  Landmark
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
+import AncestorsExplorer from '@/components/AncestorsExplorer';
 
 interface ChatMessage {
   id: string;
@@ -44,6 +46,12 @@ const FEATURED_TOPICS = [
     description: 'Publishing, verification, and monetization for artists',
     prompt: 'How can African filmmakers and musicians upload, get verified, and monetize on SawaFlix?',
     icon: Video,
+  },
+  {
+    title: 'Ancestors',
+    description: 'Open filterable origin stories and start an ancestor call',
+    prompt: 'What can you tell me about my ancestors and their significance?',
+    icon: Landmark,
   },
 ];
 
@@ -245,7 +253,13 @@ export default function SawaiPage() {
               return (
                 <button
                   key={idx}
-                  onClick={() => sendMessage(item.prompt)}
+                  onClick={() => {
+                    if (item.title === 'Ancestors') {
+                      window.dispatchEvent(new CustomEvent('sawaflix:open-ancestors'));
+                      return;
+                    }
+                    sendMessage(item.prompt);
+                  }}
                   className="p-4 rounded-2xl bg-[color:var(--surface)] backdrop-blur-md border border-[color:var(--border)] hover:border-[color:var(--border)] hover:bg-[color:var(--surface-hover)] text-left transition-all group cursor-pointer shadow-[0_1px_3px_rgba(15,15,15,0.06)] hover:shadow-[0_8px_18px_rgba(15,15,15,0.08)] hover:scale-[1.01] active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-2.5 mb-1.5">
@@ -401,6 +415,7 @@ export default function SawaiPage() {
           </form>
         </div>
       </footer>
+      <AncestorsExplorer />
     </div>
   );
 }

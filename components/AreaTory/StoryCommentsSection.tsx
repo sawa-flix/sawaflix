@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   MessageSquare,
-  Heart,
   CornerDownRight,
   Send,
   Loader2,
@@ -53,7 +52,6 @@ interface StoryCommentsSectionProps {
   storyId: string;
   storyTitle: string;
   isSidebarMode?: boolean;
-  isDesktop?: boolean;
   onClose?: () => void;
   onCommentCountChange?: (count: number) => void;
 }
@@ -65,6 +63,15 @@ const CULTURAL_REACTIONS = [
   { emoji: '❤️', label: 'Respect', text: '❤️ Deep respect to the creators. ' },
   { emoji: '🍿', label: 'Sweet Story', text: '🍿 Story sweet die! ' },
 ];
+const COMMENTS_PAGE_SIZE = 30;
+const commentsPageCache = new Map<string, {
+  comments: CommentItem[];
+  totalDiscussionCount: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}>();
+
+const getCommentsCacheKey = (storyId: string, sortBy: 'top' | 'newest') => `${storyId}:${sortBy}`;
 
 function formatTimeAgo(dateString: string): string {
   try {
@@ -87,18 +94,22 @@ export default function StoryCommentsSection({
   storyId,
   storyTitle,
   isSidebarMode = false,
-  isDesktop = true,
   onClose,
   onCommentCountChange,
 }: StoryCommentsSectionProps) {
   const { user, isAuthenticated } = useAuthSession();
   const { openAuthModal } = useAuthModal();
 
-  const [comments, setComments] = useState<CommentItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<'top' | 'newest'>('top');
+  const [comments, setComments] = useState<CommentItem[]>(() => commentsPageCache.get(getCommentsCacheKey(storyId, sortBy))?.comments ?? []);
+  const [totalDiscussionCount, setTotalDiscussionCount] = useState(() => commentsPageCache.get(getCommentsCacheKey(storyId, sortBy))?.totalDiscussionCount ?? 0);
+  const [loading, setLoading] = useState(() => !commentsPageCache.has(getCommentsCacheKey(storyId, sortBy)));
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [newComment, setNewComment] = useState('');
-  const [sortBy, setSortBy] = useState<'top' | 'newest'>('top');
 
   // Replying state: stores the parent comment ID
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
@@ -108,8 +119,14 @@ export default function StoryCommentsSection({
   // Accordion state for replies visibility
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
 
-  const textareaRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
+  const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const onCommentCountChangeRef = useRef(onCommentCountChange);
   const draftStorageKey = `sawa_draft_comment_${storyId}`;
+
+  useEffect(() => {
+    onCommentCountChangeRef.current = onCommentCountChange;
+  }, [onCommentCountChange]);
 
   // Restore draft if any saved from guest attempt
   useEffect(() => {
@@ -121,50 +138,100 @@ export default function StoryCommentsSection({
     }
   }, [draftStorageKey]);
 
-  // Fetch comments
-  const fetchComments = async (sortOrder = sortBy) => {
+  // Fetch one bounded page; background refreshes retain already loaded older comments.
+  const fetchComments = useCallback(async (
+    sortOrder = sortBy,
+    cursor?: string,
+    append = false,
+    silent = false,
+    signal?: AbortSignal
+  ) => {
+    if (!silent && !append) setLoading(true);
+    if (append) setLoadingMore(true);
     try {
-      const res = await fetch(`/api/stories/${encodeURIComponent(storyId)}/comments?sort=${sortOrder}`);
+      const params = new URLSearchParams({ sort: sortOrder, limit: String(COMMENTS_PAGE_SIZE) });
+      if (cursor) params.set('cursor', cursor);
+      const res = await fetch(
+        `/api/stories/${encodeURIComponent(storyId)}/comments?${params.toString()}`,
+        { signal }
+      );
+      if (!res.ok) throw new Error(`Comments request failed (${res.status})`);
       const data = await res.json();
-      if (data.comments) {
-        setComments(data.comments);
-        const total = data.comments.reduce(
-          (acc: number, c: CommentItem) => acc + 1 + (c.repliesCount || 0),
-          0
-        );
-        onCommentCountChange?.(total);
+      if (Array.isArray(data.comments)) {
+        const cacheKey = getCommentsCacheKey(storyId, sortOrder);
+        commentsPageCache.set(cacheKey, {
+          comments: data.comments,
+          totalDiscussionCount: data.totalCount ?? 0,
+          hasMore: Boolean(data.hasMore),
+          nextCursor: data.nextCursor ?? null,
+        });
+        setComments((current) => {
+          if (append) {
+            const existingIds = new Set(current.map((comment) => comment.id));
+            return [...current, ...data.comments.filter((comment: CommentItem) => !existingIds.has(comment.id))];
+          }
+          if (silent) {
+            const refreshedIds = new Set(data.comments.map((comment: CommentItem) => comment.id));
+            return [...data.comments, ...current.filter((comment) => !refreshedIds.has(comment.id))];
+          }
+          return data.comments;
+        });
+        setTotalDiscussionCount(data.totalCount ?? 0);
+        setHasMore(Boolean(data.hasMore));
+        setNextCursor(data.nextCursor ?? null);
+        setLoadError(false);
+        onCommentCountChangeRef.current?.(data.totalCount ?? 0);
       }
     } catch (err) {
-      console.error('[StoryComments] Error fetching comments:', err);
+      if ((err as Error).name !== 'AbortError') {
+        console.error('[StoryComments] Error fetching comments:', err);
+        if (!silent && !append) setLoadError(true);
+      }
     } finally {
-      setLoading(false);
+      if (!silent && !append) setLoading(false);
+      if (append) setLoadingMore(false);
     }
-  };
+  }, [sortBy, storyId]);
 
   useEffect(() => {
-    setLoading(true);
-    fetchComments(sortBy);
+    const controller = new AbortController();
+    let refreshing = false;
+    const cachedPage = commentsPageCache.get(getCommentsCacheKey(storyId, sortBy));
+    if (cachedPage) {
+      setComments(cachedPage.comments);
+      setTotalDiscussionCount(cachedPage.totalDiscussionCount);
+      setHasMore(cachedPage.hasMore);
+      setNextCursor(cachedPage.nextCursor);
+      setLoading(false);
+    } else {
+      setComments([]);
+      setTotalDiscussionCount(0);
+      setHasMore(false);
+      setNextCursor(null);
+      setLoading(true);
+    }
+    setLoadError(false);
+    void fetchComments(sortBy, undefined, false, Boolean(cachedPage), controller.signal);
 
-    // Real-time synchronization: poll in background every 3 seconds for new comments and replies
     const pollInterval = setInterval(() => {
-      // Background silent refresh without triggering full loading skeleton
-      fetch(`/api/stories/${encodeURIComponent(storyId)}/comments?sort=${sortBy}`)
-        .then((r) => r.json())
-        .then((data) => {
-          if (data?.comments) {
-            setComments(data.comments);
-            const total = data.comments.reduce(
-              (acc: number, c: CommentItem) => acc + 1 + (c.repliesCount || 0),
-              0
-            );
-            onCommentCountChange?.(total);
-          }
-        })
-        .catch(() => {});
-    }, 3000);
+      if (document.visibilityState !== 'visible' || refreshing) return;
+      refreshing = true;
+      void fetchComments(sortBy, undefined, false, true, controller.signal).finally(() => {
+        refreshing = false;
+      });
+    }, 30000);
 
-    return () => clearInterval(pollInterval);
-  }, [storyId, sortBy]);
+    return () => {
+      controller.abort();
+      clearInterval(pollInterval);
+    };
+  }, [fetchComments, sortBy, storyId]);
+
+  const handleLoadMore = () => {
+    if (hasMore && nextCursor && !loadingMore) {
+      void fetchComments(sortBy, nextCursor, true);
+    }
+  };
 
   // Handle posting a root comment
   const handleSubmitComment = async (e?: React.FormEvent) => {
@@ -193,13 +260,14 @@ export default function StoryCommentsSection({
 
       // Prepend newly created comment
       setComments((prev) => [data.comment, ...prev]);
+      setTotalDiscussionCount((count) => count + 1);
       setNewComment('');
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem(draftStorageKey);
       }
-      onCommentCountChange?.(comments.length + 1);
-    } catch (err: any) {
-      alert(err?.message || 'Unable to post comment. Please try again.');
+      onCommentCountChange?.(totalDiscussionCount + 1);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Unable to post comment. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -238,13 +306,15 @@ export default function StoryCommentsSection({
           return c;
         })
       );
+      setTotalDiscussionCount((count) => count + 1);
+      onCommentCountChange?.(totalDiscussionCount + 1);
 
       // Auto expand replies for this parent
       setExpandedReplies((prev) => ({ ...prev, [parentId]: true }));
       setReplyingToId(null);
       setReplyText('');
-    } catch (err: any) {
-      alert(err?.message || 'Unable to post reply. Please try again.');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Unable to post reply. Please try again.');
     } finally {
       setReplySubmitting(false);
     }
@@ -304,10 +374,10 @@ export default function StoryCommentsSection({
 
   const handleAppendReaction = (text: string) => {
     setNewComment((prev) => prev + text);
-    textareaRef.current?.focus();
+    (commentInputRef.current ?? commentTextareaRef.current)?.focus();
   };
 
-  const totalDiscussionsCount = comments.reduce(
+  const totalDiscussionsCount = totalDiscussionCount || comments.reduce(
     (acc, c) => acc + 1 + (c.repliesCount || 0),
     0
   );
@@ -316,29 +386,24 @@ export default function StoryCommentsSection({
   if (isSidebarMode) {
     return (
       <div className="flex flex-col h-full w-full bg-[color:var(--background)] overflow-hidden select-text relative">
-        {/* High-Performance African Indigo Textile / Sawai Pattern Background */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none opacity-30 mix-blend-screen"
-          style={{ backgroundImage: "url('/logos_and_pwas/sawai.svg')" }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[color:var(--background)]/90 via-[color:var(--background)]/70 to-[color:var(--background)]/95 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(229,9,20,0.07),transparent_38%)] pointer-events-none" />
 
         {/* Reels-style Header */}
-        <div className="relative z-10 flex items-center justify-between border-b border-[color:var(--border)] p-4 shrink-0 bg-[color:var(--surface)]/80 backdrop-blur-md">
+        <div className="relative z-10 flex items-center justify-between border-b border-[color:var(--border)] px-4 py-3.5 shrink-0 bg-[color:var(--surface)]/95 backdrop-blur-xl">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-black uppercase tracking-widest text-[color:var(--foreground)]">
-              {totalDiscussionsCount} {totalDiscussionsCount === 1 ? 'Comment' : 'Comments'}
+            <h2 aria-live="polite" className="text-sm font-bold text-[color:var(--foreground)]">
+              Comments <span className="ml-1 text-xs font-medium text-[color:var(--muted-foreground)]">{totalDiscussionsCount}</span>
             </h2>
           </div>
 
           <div className="flex items-center gap-2">
             {/* Subtle Sort Filter */}
-            <div className="flex items-center bg-[color:var(--surface)] border border-[color:var(--border)] rounded-lg p-0.5">
+            <div className="flex items-center bg-[color:var(--background)] border border-[color:var(--border)] rounded-full p-0.5">
               <button
                 type="button"
                 onClick={() => setSortBy('top')}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                  sortBy === 'top' ? 'bg-[color:var(--foreground)] text-[color:var(--background)] font-extrabold' : 'text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]'
+                className={`px-3 py-1 rounded-full text-[10px] font-semibold transition-all cursor-pointer ${
+                  sortBy === 'top' ? 'bg-[color:var(--foreground)] text-[color:var(--background)]' : 'text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]'
                 }`}
               >
                 Top
@@ -346,8 +411,8 @@ export default function StoryCommentsSection({
               <button
                 type="button"
                 onClick={() => setSortBy('newest')}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                  sortBy === 'newest' ? 'bg-[color:var(--foreground)] text-[color:var(--background)] font-extrabold' : 'text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]'
+                className={`px-3 py-1 rounded-full text-[10px] font-semibold transition-all cursor-pointer ${
+                  sortBy === 'newest' ? 'bg-[color:var(--foreground)] text-[color:var(--background)]' : 'text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]'
                 }`}
               >
                 Newest
@@ -359,7 +424,7 @@ export default function StoryCommentsSection({
                 type="button"
                 onClick={onClose}
                 aria-label="Close comments"
-                className="rounded-full p-1.5 text-[color:var(--muted-foreground)] hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--foreground)] transition-colors cursor-pointer"
+                className="rounded-full p-2 text-[color:var(--muted-foreground)] hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--foreground)] transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -368,10 +433,28 @@ export default function StoryCommentsSection({
         </div>
 
         {/* Scrollable Comments List */}
-        <div className="relative z-10 flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-white/10">
+        <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4 space-y-4 scrollbar-thin scrollbar-thumb-white/10">
           {loading ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="animate-spin text-white/40" size={24} />
+            <div aria-label="Loading comments" className="space-y-6 py-1">
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className="flex gap-3 animate-pulse">
+                  <div className="h-9 w-9 shrink-0 rounded-full bg-[color:var(--surface-hover)]" />
+                  <div className="flex-1 space-y-2 pt-1">
+                    <div className="h-3 w-28 rounded bg-[color:var(--surface-hover)]" />
+                    <div className="h-3 w-full rounded bg-[color:var(--surface-hover)]/70" />
+                    <div className="h-3 w-2/3 rounded bg-[color:var(--surface-hover)]/70" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : loadError ? (
+            <div className="flex min-h-48 flex-col items-center justify-center text-center">
+              <MessageSquare className="mb-3 h-6 w-6 text-[color:var(--muted-foreground)]" />
+              <p className="text-sm font-semibold text-[color:var(--foreground)]">Comments didn&apos;t load</p>
+              <p className="mt-1 text-xs text-[color:var(--muted-foreground)]">Check your connection and try again.</p>
+              <button type="button" onClick={() => void fetchComments()} className="mt-4 rounded-full bg-[color:var(--foreground)] px-4 py-2 text-xs font-bold text-[color:var(--background)] transition hover:opacity-85">
+                Try again
+              </button>
             </div>
           ) : comments.length === 0 ? (
             <div className="text-center py-12 px-4">
@@ -380,7 +463,7 @@ export default function StoryCommentsSection({
               <p className="text-xs text-[color:var(--muted-foreground)] mb-4">Be the first to share your perspective on this story!</p>
               <button
                 type="button"
-                onClick={() => textareaRef.current?.focus()}
+                onClick={() => commentInputRef.current?.focus()}
                 className="px-4 py-1.5 rounded-full bg-[color:var(--surface)] hover:bg-[color:var(--surface-hover)] border border-[color:var(--border)] font-bold text-xs text-[color:var(--foreground)] transition-all cursor-pointer"
               >
                 Add a comment
@@ -391,7 +474,7 @@ export default function StoryCommentsSection({
               {comments.map((comment) => (
                 <li key={comment.id} className="flex gap-3 text-left">
                   {/* User Avatar */}
-                  <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-white/10 border border-white/10">
+                  <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[color:var(--surface-hover)] border border-[color:var(--border)]">
                     {comment.userAvatar ? (
                       <Image
                         src={comment.userAvatar}
@@ -401,7 +484,7 @@ export default function StoryCommentsSection({
                         className="object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-bold text-xs text-white/80 bg-gradient-to-tr from-zinc-700 to-zinc-800">
+                      <div className="w-full h-full flex items-center justify-center font-bold text-xs text-[color:var(--foreground)] bg-[color:var(--surface-hover)]">
                         {comment.userName?.[0]?.toUpperCase() || 'U'}
                       </div>
                     )}
@@ -435,7 +518,7 @@ export default function StoryCommentsSection({
                         type="button"
                         onClick={() => handleToggleCommentLike(comment.id, false)}
                         className={`flex items-center gap-1.5 transition-colors cursor-pointer ${
-                          comment.isLikedByMe ? 'text-red-400 font-bold' : 'text-zinc-400 hover:text-white'
+                          comment.isLikedByMe ? 'text-red-500 font-bold' : 'text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]'
                         }`}
                         aria-label={comment.isLikedByMe ? 'Unlike comment' : 'Like comment'}
                       >
@@ -458,7 +541,7 @@ export default function StoryCommentsSection({
                           setReplyingToId(replyingToId === comment.id ? null : comment.id);
                           setReplyText('');
                         }}
-                        className="text-[11px] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                        className="text-[11px] text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] transition-colors cursor-pointer"
                       >
                         Reply
                       </button>
@@ -473,7 +556,7 @@ export default function StoryCommentsSection({
                               [comment.id]: !prev[comment.id],
                             }))
                           }
-                          className="flex items-center gap-1 text-zinc-400 hover:text-white text-[11px] font-medium transition-colors cursor-pointer ml-auto"
+                          className="flex items-center gap-1 text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] text-[11px] font-medium transition-colors cursor-pointer ml-auto"
                         >
                           {expandedReplies[comment.id] ? (
                             <>
@@ -497,7 +580,7 @@ export default function StoryCommentsSection({
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          className="mt-2.5 pt-2 border-t border-white/5"
+                          className="mt-2.5 pt-2 border-t border-[color:var(--border)]"
                         >
                           <div className="flex items-center gap-2">
                             <input
@@ -537,11 +620,11 @@ export default function StoryCommentsSection({
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          className="mt-3 pl-3 border-l border-white/10 space-y-3"
+                          className="mt-3 pl-3 border-l border-[color:var(--border)] space-y-3"
                         >
                           {comment.replies.map((reply) => (
                             <div key={reply.id} className="flex gap-2.5">
-                              <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-zinc-800 border border-white/10">
+                              <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-[color:var(--surface-hover)] border border-[color:var(--border)]">
                                 {reply.userAvatar ? (
                                   <Image
                                     src={reply.userAvatar}
@@ -551,23 +634,23 @@ export default function StoryCommentsSection({
                                     className="object-cover"
                                   />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center font-bold text-[10px] text-zinc-300">
+                                  <div className="w-full h-full flex items-center justify-center font-bold text-[10px] text-[color:var(--foreground)]">
                                     {reply.userName?.[0]?.toUpperCase() || 'U'}
                                   </div>
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[11px] font-bold text-white/80">{reply.userName}</span>
-                                  <span className="text-[9px] text-white/40">{formatTimeAgo(reply.createdAt)}</span>
+                                  <span className="text-[11px] font-bold text-[color:var(--foreground)]">{reply.userName}</span>
+                                  <span className="text-[9px] text-[color:var(--muted-foreground)]">{formatTimeAgo(reply.createdAt)}</span>
                                 </div>
-                                <p className="mt-0.5 text-xs text-white/90 break-words leading-relaxed">{reply.content}</p>
+                                <p className="mt-0.5 text-xs text-[color:var(--foreground-secondary)] break-words leading-relaxed">{reply.content}</p>
                                 <div className="mt-1 flex items-center gap-3 text-[10px]">
                                   <button
                                     type="button"
                                     onClick={() => handleToggleCommentLike(reply.id, true, comment.id)}
                                     className={`flex items-center gap-1 transition-colors cursor-pointer ${
-                                      reply.isLikedByMe ? 'text-red-400 font-bold' : 'text-zinc-400 hover:text-white'
+                                      reply.isLikedByMe ? 'text-red-500 font-bold' : 'text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]'
                                     }`}
                                   >
                                     <Image
@@ -591,10 +674,23 @@ export default function StoryCommentsSection({
               ))}
             </ul>
           )}
+          {!loading && !loadError && hasMore && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-2 rounded-full border border-[color:var(--border)] bg-[color:var(--surface-hover)]/50 px-4 py-2 text-xs font-semibold text-[color:var(--muted-foreground)] transition hover:border-[color:var(--border)] hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--foreground)] disabled:opacity-50"
+              >
+                {loadingMore && <Loader2 size={13} className="animate-spin" />}
+                {loadingMore ? 'Loading...' : 'Load more comments'}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Pinned Bottom Composer - exactly matching ReelComments */}
-        <div className="relative z-10 border-t border-[color:var(--border)] p-4 bg-[color:var(--surface)]/90 backdrop-blur-md shrink-0">
+        <div className="relative z-10 border-t border-[color:var(--border)] px-4 pt-3 pb-4 bg-[color:var(--surface)]/95 backdrop-blur-xl shrink-0">
           {/* Cultural Quick Reactions */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none mb-2">
             {CULTURAL_REACTIONS.map((item) => (
@@ -612,7 +708,7 @@ export default function StoryCommentsSection({
 
           <form onSubmit={handleSubmitComment} className="flex items-center gap-2">
             <input
-              ref={textareaRef as any}
+              ref={commentInputRef}
               type="text"
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
@@ -733,7 +829,7 @@ export default function StoryCommentsSection({
 
               <div className="flex-1">
                 <textarea
-                  ref={textareaRef as any}
+                  ref={commentTextareaRef}
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder={
@@ -818,7 +914,7 @@ export default function StoryCommentsSection({
           </p>
           <button
             type="button"
-            onClick={() => textareaRef.current?.focus()}
+            onClick={() => commentTextareaRef.current?.focus()}
             className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white hover:text-black font-bold text-xs transition-all cursor-pointer"
           >
             Drop a comment

@@ -10,6 +10,7 @@ import { useReelsSearchStore } from '@/store/reelsSearchStore';
 import { useReelsMuteStore } from '@/store/reelsMuteStore';
 import { consumeReelHandoff } from '@/utils/reels/reelHandoff';
 import { ReelCard } from './ReelCard';
+import { ReelCardSkeleton } from './ReelCardSkeleton';
 import { ReelHeader } from './ReelHeader';
 import { ReelLoading } from './ReelLoading';
 import { useAuthSession } from '@/hooks/useAuthSession';
@@ -345,11 +346,10 @@ export function ReelsFeed({ initialVideos, initialHasMore, initialVideoId, initi
   // (forced-paused via searchMode === 'searching' below) — it only swaps to
   // showing something else if a specific search result gets opened.
   return (
-    <div className="relative isolate flex h-full w-full items-center justify-center overflow-hidden bg-transparent">
-      <ReelHeader isMuted={isMuted} onToggleMute={toggleMute} />
+    <div className="relative isolate mx-auto flex h-full w-full items-center justify-center overflow-hidden bg-transparent lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-stretch">
       <div
         ref={setDesktopOverlayRoot}
-        className="pointer-events-none absolute bottom-5 left-5 z-30 hidden w-[min(22rem,calc(100%-2.5rem))] lg:block"
+        className="pointer-events-none relative z-30 hidden h-full w-full max-w-[14rem] self-stretch justify-self-end pb-7 pr-5 lg:col-start-1 lg:row-start-1 lg:flex lg:items-end"
       />
       <div className="pointer-events-none absolute right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-2 text-[color:var(--muted-foreground)] lg:flex">
         <ChevronsDown className="h-6 w-6 animate-bounce" aria-hidden="true" />
@@ -357,21 +357,23 @@ export function ReelsFeed({ initialVideos, initialHasMore, initialVideoId, initi
         <span className="text-[9px] font-medium [writing-mode:vertical-rl]">Swipe up for next</span>
       </div>
 
+      <div className="relative h-full w-full overflow-hidden lg:col-start-2 lg:row-start-1 lg:aspect-[9/16] lg:w-auto">
+      <ReelHeader isMuted={isMuted} onToggleMute={toggleMute} />
       {isOpeningResult ? (
         // Between picking a search result and the swipeable list actually
         // confirming it active (scroll + IntersectionObserver) — once this
         // clears, the now-active ReelCard's own spinner takes over for the
         // remaining "player initializing" stretch.
-        <div className="relative h-full w-full snap-y snap-mandatory overflow-hidden scroll-smooth
-                     lg:h-full lg:w-auto lg:aspect-[9/16] lg:max-h-full
-                     lg:rounded-[1.75rem] lg:ring-1 lg:ring-[color:var(--border)] lg:shadow-[0_25px_80px_-20px_rgba(0,0,0,0.85)] bg-black">
-          <ReelLoading />
+        <div className="relative h-full w-full snap-y snap-mandatory overflow-hidden scroll-smooth bg-[#090B10]
+               lg:h-full lg:w-full lg:aspect-auto lg:max-h-full
+                     lg:rounded-[1.75rem] lg:ring-1 lg:ring-[color:var(--border)] lg:shadow-[0_25px_80px_-20px_rgba(0,0,0,0.85)]">
+          <ReelCardSkeleton />
         </div>
       ) : loading && videos.length === 0 ? (
-        <div className="relative h-full w-full snap-y snap-mandatory overflow-hidden scroll-smooth
-                     lg:h-full lg:w-auto lg:aspect-[9/16] lg:max-h-full
-                     lg:rounded-[1.75rem] lg:ring-1 lg:ring-[color:var(--border)] lg:shadow-[0_25px_80px_-20px_rgba(0,0,0,0.85)] bg-black">
-          <ReelLoading />
+        <div className="relative h-full w-full snap-y snap-mandatory overflow-hidden scroll-smooth bg-[#090B10]
+               lg:h-full lg:w-full lg:aspect-auto lg:max-h-full
+                     lg:rounded-[1.75rem] lg:ring-1 lg:ring-[color:var(--border)] lg:shadow-[0_25px_80px_-20px_rgba(0,0,0,0.85)]">
+          <ReelCardSkeleton />
         </div>
       ) : error && videos.length === 0 ? (
         // viewingSearchResult can never have 0 videos (it only ever opens
@@ -396,8 +398,8 @@ export function ReelsFeed({ initialVideos, initialHasMore, initialVideoId, initi
       ) : (
         <div
           ref={containerRef}
-          className="relative h-full w-full snap-y snap-mandatory overflow-y-scroll scroll-smooth
-                     lg:h-full lg:w-auto lg:aspect-[9/16] lg:max-h-full
+          className="relative h-full w-full snap-y snap-mandatory overflow-y-scroll scroll-smooth bg-[#090B10]
+                     lg:h-full lg:w-full lg:aspect-auto lg:max-h-full
                      lg:rounded-[1.75rem] lg:ring-1 lg:ring-[color:var(--border)] lg:shadow-[0_25px_80px_-20px_rgba(0,0,0,0.85)]"
           style={{ scrollbarWidth: 'none' }}
         >
@@ -444,6 +446,7 @@ export function ReelsFeed({ initialVideos, initialHasMore, initialVideoId, initi
           {hasMore && videos.length > 0 && <div ref={sentinelRef} className="h-1 w-full" />}
         </div>
       )}
+      </div>
     </div>
   );
 }

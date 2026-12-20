@@ -10,6 +10,7 @@ interface NotificationContextType {
   notifications: Notification[];
   unreadCount: number;
   loading: boolean;
+  error: string | null;
   isSubscribed: boolean;
   subscribe: () => Promise<boolean>;
   unsubscribe: () => Promise<void>;
@@ -29,6 +30,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     notifications,
     unreadCount,
     loading,
+    error,
     newNotification,
     setNewNotification,
     isSubscribed,
@@ -111,6 +113,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         notifications,
         unreadCount,
         loading,
+        error,
         isSubscribed,
         subscribe,
         unsubscribe,

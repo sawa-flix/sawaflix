@@ -14,10 +14,9 @@ export function ReelCardSkeleton() {
     let animatedProgress = 0;
     let targetProgress = 0;
     let frameId: number;
-    let intervalId: ReturnType<typeof setInterval>;
 
     // Simulate loading progress
-    intervalId = setInterval(() => {
+    const intervalId = setInterval(() => {
       if (targetProgress < 90) {
         targetProgress = Math.min(90, targetProgress + Math.random() * 15 + 5);
       }
@@ -43,9 +42,9 @@ export function ReelCardSkeleton() {
   }, []);
 
   return (
-    <div className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden bg-transparent">
+    <div className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden bg-[#090B10]">
       {/* Background - respects theme */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/10 dark:to-white/5" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(229,9,20,0.12),transparent_48%),linear-gradient(180deg,#12151c_0%,#090b10_65%,#050609_100%)]" />
 
       {/* Center Loading Indicator */}
       <div className="absolute inset-0 z-10 flex items-center justify-center">

@@ -72,6 +72,7 @@ export function ReelCard({ video, isActive, isPaused, isMuted, isDesktop, deskto
   const { openAuthModal } = useAuthModal();
   const [isFollowing, setIsFollowing] = useState(false);
   const [isPlayerReady, setIsPlayerReady] = useState(false);
+  const [nativePlaybackError, setNativePlaybackError] = useState(false);
   const [, startTransition] = useTransition();
   const { comments, loading: commentsLoading, error: commentsError, isOpen, setIsOpen, addComment, toggleCommentLike } =
     useComments(isActive ? video.id : null);
@@ -80,6 +81,7 @@ export function ReelCard({ video, isActive, isPaused, isMuted, isDesktop, deskto
   // A new video id means a fresh player load
   useEffect(() => {
     setIsPlayerReady(false);
+    setNativePlaybackError(false);
   }, [video.id]);
 
   // Sync native video playback with active/paused state
@@ -231,7 +233,6 @@ export function ReelCard({ video, isActive, isPaused, isMuted, isDesktop, deskto
             playsInline
             muted={isMuted}
             preload={isActive ? 'auto' : 'metadata'}
-            crossOrigin="anonymous"
             className="w-full h-full object-contain bg-transparent"
             onLoadedData={() => setIsPlayerReady(true)}
             onCanPlay={() => setIsPlayerReady(true)}
@@ -239,6 +240,8 @@ export function ReelCard({ video, isActive, isPaused, isMuted, isDesktop, deskto
             onError={(e) => {
               const v = e.target as HTMLVideoElement;
               console.warn('[ReelCard] Video load error:', v.error?.message, '| src:', v.currentSrc || nativeSrc);
+              setNativePlaybackError(true);
+              setIsPlayerReady(true);
             }}
           />
         ) : (
@@ -270,6 +273,26 @@ export function ReelCard({ video, isActive, isPaused, isMuted, isDesktop, deskto
       {/* Keep the poster visible and show progress loader while buffering */}
       {isActive && !isPlayerReady && (
         <ReelLoading />
+      )}
+
+      {isActive && nativePlaybackError && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/75 px-6 text-center backdrop-blur-sm">
+          <p className="text-sm font-semibold text-white">This reel couldn&apos;t be played.</p>
+          <button
+            type="button"
+            onClick={() => {
+              const videoElement = nativeVideoRef.current;
+              if (!videoElement) return;
+              setNativePlaybackError(false);
+              setIsPlayerReady(false);
+              videoElement.load();
+              if (!isPaused) void videoElement.play().catch(() => {});
+            }}
+            className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-white/85"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       <AnimatePresence>
