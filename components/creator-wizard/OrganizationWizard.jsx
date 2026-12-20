@@ -28,7 +28,8 @@ import {
   getOrganizationApplication, 
   saveOrganizationDraft, 
   uploadEvidenceDocument, 
-  submitOrganizationApplication 
+  submitOrganizationApplication,
+  toBackendOrganizationType,
 } from '@/lib/organizationVerification';
 
 const STEPS = [
@@ -104,6 +105,12 @@ export default function OrganizationWizard() {
           if (status === 'pending' || status === 'info_requested' || status === 'rejected' || status === 'approved') {
             router.push('/creator/organization/status');
             return;
+          }
+          if (data.organization?.organizationType) {
+            data.organization = {
+              ...data.organization,
+              organizationType: toBackendOrganizationType(data.organization.organizationType),
+            };
           }
           setFormData((prev) => ({ ...prev, ...data }));
           if (savedStep) setCurrentStep(savedStep);
@@ -241,7 +248,8 @@ export default function OrganizationWizard() {
     setIsSubmitting(true);
     try {
       await submitOrganizationApplication(formData);
-      router.push('/org-dashboard');
+      // Publishing tools unlock only after an admin approves the application.
+      router.push('/creator/organization/status');
     } catch (err) {
       alert(err.message || 'Submission failed');
     } finally {

@@ -1,13 +1,27 @@
+// Values must match the admin backend's POST /api/organizations/apply enum
+// (and the admin verification queue's organization categories).
 export const ORGANIZATION_TYPES = [
-  { value: 'corporation', label: 'Company / Corporation' },
-  { value: 'non_profit', label: 'Non-Profit / NGO' },
-  { value: 'media_house', label: 'Media House / Broadcast Network' },
-  { value: 'production_company', label: 'Production Studio / House' },
-  { value: 'record_label', label: 'Record Label' },
-  { value: 'cultural_institution', label: 'Cultural / Educational Institution' },
-  { value: 'collective', label: 'Creative Collective / Agency' },
-  { value: 'other', label: 'Other Organization' },
+  { value: 'Film Studio', label: 'Film / Production Studio' },
+  { value: 'Record Label', label: 'Record Label' },
+  { value: 'TV/Radio Network', label: 'TV / Radio Network' },
+  { value: 'Media House', label: 'Media House' },
+  { value: 'News/Media', label: 'News / Media Publisher' },
+  { value: 'Podcast Network', label: 'Podcast Network' },
+  { value: 'Cultural Collective', label: 'Cultural Collective / Institution' },
+  { value: 'Other', label: 'Other Organization' },
 ];
+
+// Older drafts saved before the types were aligned with the backend.
+export const LEGACY_ORGANIZATION_TYPE_MAP = {
+  production_company: 'Film Studio',
+  record_label: 'Record Label',
+  media_house: 'Media House',
+  collective: 'Cultural Collective',
+  cultural_institution: 'Cultural Collective',
+  corporation: 'Other',
+  non_profit: 'Other',
+  other: 'Other',
+};
 
 export const INITIAL_SECTOR_LIST = [
   { id: 'film', label: 'Film / movie production' },

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { Building2, User, X, CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { ORG_API_URL } from '@/lib/apiConfig';
 
 const ORG_CATEGORIES = [
   'Film Studio',
@@ -75,8 +76,7 @@ export default function CreatorStudioModal({ isOpen, onClose }: CreatorStudioMod
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error('Please sign in first.');
 
-      const adminBackendUrl = process.env.NEXT_PUBLIC_ADMIN_BACKEND_URL || 'http://localhost:3001';
-      const res = await fetch(`${adminBackendUrl}/api/organizations/apply`, {
+      const res = await fetch(`${ORG_API_URL}/api/organizations/apply`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${session.access_token}`,

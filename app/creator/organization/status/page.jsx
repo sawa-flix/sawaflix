@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Building2, 
   Clock, 
@@ -21,6 +22,7 @@ import {
 import DashboardWrapper from '@/components/Dashboard/DashboardWrapper';
 
 export default function OrganizationStatusPage() {
+  const router = useRouter();
   const [appData, setAppData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [infoResponseText, setInfoResponseText] = useState('');
@@ -32,15 +34,12 @@ export default function OrganizationStatusPage() {
     const fetchStatus = async () => {
       try {
         const res = await getOrganizationApplication();
-        if (res && res.data) {
+        if (res?.data?.status) {
           setAppData(res.data);
         } else {
-          // Fallback sample pending state for verification if no draft exists
-          setAppData({
-            status: 'pending',
-            organization: { legalName: 'Applicant Organization' },
-            submittedAt: new Date().toISOString(),
-          });
+          // Nothing submitted yet (no application or only a local draft): continue the wizard.
+          router.replace('/creator/organization/apply');
+          return;
         }
       } catch (err) {
         console.error('Error fetching application status:', err);
@@ -49,7 +48,7 @@ export default function OrganizationStatusPage() {
       }
     };
     fetchStatus();
-  }, []);
+  }, [router]);
 
   const handleInfoSubmit = async (e) => {
     e.preventDefault();
