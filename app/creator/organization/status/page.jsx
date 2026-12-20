@@ -3,32 +3,59 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { 
-  Building2, 
-  Clock, 
-  AlertTriangle, 
-  CheckCircle2, 
-  XCircle, 
-  FileText, 
-  UploadCloud, 
-  ArrowRight,
-  ShieldAlert
-} from 'lucide-react';
-import { 
-  getOrganizationApplication, 
-  respondToInfoRequest, 
-  uploadEvidenceDocument 
-} from '@/lib/organizationVerification';
+import { AlertTriangle, CheckCircle2, Clock, LifeBuoy, Lock, XCircle } from 'lucide-react';
+import { getOrganizationApplication } from '@/lib/organizationVerification';
 import DashboardWrapper from '@/components/Dashboard/DashboardWrapper';
+import { LoadingState, Notice, OnboardingPage, SummaryCard, SummaryRow } from '@/components/creator-wizard/ui';
+import { ORGANIZATION_TYPES } from '@/constants/organizationVerification';
+
+const STATUS = {
+  pending: {
+    icon: Clock,
+    tone: 'warning',
+    label: 'In review',
+    title: 'Your application is being reviewed',
+    body: 'We’re checking your registration details and documents. This usually takes up to 5 business days, and we’ll email your representative when there’s an update.',
+  },
+  info_requested: {
+    icon: AlertTriangle,
+    tone: 'warning',
+    label: 'Action needed',
+    title: 'We need a bit more information',
+    body: 'A reviewer has asked for more details before they can approve your application.',
+  },
+  approved: {
+    icon: CheckCircle2,
+    tone: 'success',
+    label: 'Approved',
+    title: 'Your organization is verified',
+    body: 'Your representative has been emailed an invitation to set up the organization workspace.',
+  },
+  rejected: {
+    icon: XCircle,
+    tone: 'danger',
+    label: 'Not approved',
+    title: 'Your application wasn’t approved',
+    body: 'You can address the feedback below and submit a new application.',
+  },
+};
+
+const BADGE_TONES = {
+  warning: 'bg-[color:var(--warning-bg)] text-[color:var(--warning-fg)] border-[color:var(--warning-fg)]/25',
+  success: 'bg-[color:var(--success-bg)] text-[color:var(--success-fg)] border-[color:var(--success-fg)]/25',
+  danger: 'bg-[color:var(--danger-bg)] text-[color:var(--danger-fg)] border-[color:var(--danger-fg)]/25',
+};
+
+const formatDate = (value) => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+};
 
 export default function OrganizationStatusPage() {
   const router = useRouter();
   const [appData, setAppData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [infoResponseText, setInfoResponseText] = useState('');
-  const [additionalFile, setAdditionalFile] = useState(null);
-  const [isSubmittingInfo, setIsSubmittingInfo] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
 
   useEffect(() => {
     const fetchStatus = async () => {
@@ -50,222 +77,101 @@ export default function OrganizationStatusPage() {
     fetchStatus();
   }, [router]);
 
-  const handleInfoSubmit = async (e) => {
-    e.preventDefault();
-    if (!infoResponseText.trim() && !additionalFile) return;
-
-    setIsSubmittingInfo(true);
-    try {
-      let uploadedDoc = null;
-      if (additionalFile) {
-        uploadedDoc = await uploadEvidenceDocument(additionalFile, 'supplementary_evidence');
-      }
-
-      await respondToInfoRequest(appData?.id || 'current', {
-        ...appData,
-        infoResponse: infoResponseText,
-        supplementaryDoc: uploadedDoc,
-        status: 'pending', // Returns to reviewable queue
-      });
-
-      setSubmitSuccess(true);
-      setAppData((prev) => ({ ...prev, status: 'pending' }));
-    } catch (err) {
-      alert(err.message || 'Failed to submit response');
-    } finally {
-      setIsSubmittingInfo(false);
-    }
-  };
-
-  if (loading) {
+  if (loading || !appData) {
     return (
       <DashboardWrapper>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
-        </div>
+        <LoadingState label="Loading your application…" />
       </DashboardWrapper>
     );
   }
 
-  const status = appData?.status || 'pending';
-  const orgName = appData?.organization?.legalName || 'Your Organization';
+  const status = STATUS[appData.status] ? appData.status : 'pending';
+  const config = STATUS[status];
+  const Icon = config.icon;
+  const org = appData.organization || {};
+  const reg = appData.registration || {};
+  const rep = appData.representative || {};
+  const typeLabel = ORGANIZATION_TYPES.find((t) => t.value === org.organizationType)?.label || org.organizationType;
 
   return (
     <DashboardWrapper>
-      <div className="max-w-3xl mx-auto px-4 py-12">
-        {/* Status Card */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 sm:p-10 shadow-2xl">
-          {/* 1. PENDING REVIEW */}
-          {status === 'pending' && (
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center mx-auto">
-                <Clock size={32} />
-              </div>
-              <span className="inline-block px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold rounded-full uppercase tracking-wider">
-                Application Under Review
+      <OnboardingPage
+        title={org.legalName || 'Your organization'}
+        description={`Organization application${formatDate(appData.submittedAt) ? ` · submitted ${formatDate(appData.submittedAt)}` : ''}`}
+        aside={
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${BADGE_TONES[config.tone]}`}>
+            <Icon size={13} /> {config.label}
+          </span>
+        }
+      >
+        <div className="max-w-3xl space-y-6">
+          <section className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-elevated)] p-6 shadow-[0_8px_20px_rgba(15,15,15,0.04)]">
+            <div className="flex items-start gap-4">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${BADGE_TONES[config.tone]}`}>
+                <Icon size={20} />
               </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-                {orgName}
-              </h1>
-              <p className="text-sm text-neutral-400 max-w-lg mx-auto">
-                Your organization verification application is currently queued for review by SawaFlix Super Admins. We will verify your official credentials and contact the designated administrator.
-              </p>
-
-              {/* Guard Notice: No creator-admin / publishing access */}
-              <div className="mt-6 p-4 rounded-2xl bg-neutral-950 border border-neutral-800/80 flex items-center gap-3 text-left">
-                <ShieldAlert size={20} className="text-amber-500 shrink-0" />
-                <p className="text-xs text-neutral-400">
-                  <strong className="text-neutral-200">Access Restricted:</strong> Creator administrator credentials and media publishing access will be provided only after official approval.
-                </p>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold">{config.title}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-[color:var(--muted-foreground)]">{config.body}</p>
               </div>
             </div>
-          )}
 
-          {/* 2. INFORMATION REQUESTED */}
-          {status === 'info_requested' && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
-                  <AlertTriangle size={24} />
-                </div>
-                <div>
-                  <span className="px-2.5 py-0.5 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-semibold rounded-full uppercase">
-                    Action Required
-                  </span>
-                  <h1 className="text-xl font-bold text-white mt-1">Additional Information Requested</h1>
-                </div>
+            {appData.reviewNotes && (status === 'info_requested' || status === 'rejected') && (
+              <div className="mt-5 rounded-xl border border-[color:var(--border)] bg-[color:var(--background-secondary)] p-4">
+                <p className="text-xs font-medium text-[color:var(--muted-foreground)]">Reviewer’s note</p>
+                <p className="mt-1 whitespace-pre-line text-sm text-[color:var(--foreground)]">{appData.reviewNotes}</p>
               </div>
+            )}
 
-              <div className="p-4 rounded-xl bg-blue-950/20 border border-blue-800/40 text-xs text-blue-200">
-                <strong>Reviewer Note:</strong>
-                <p className="mt-1 text-neutral-300">
-                  {appData?.reviewNotes || 'Please upload a clearer copy of your Certificate of Incorporation or an authorized Letter of Representation.'}
-                </p>
-              </div>
+            {status === 'pending' && (
+              <Notice icon={Lock} className="mt-5">
+                Publishing tools and team access unlock once your application is approved.
+              </Notice>
+            )}
 
-              {submitSuccess ? (
-                <div className="p-4 rounded-xl bg-green-950/30 border border-green-800 text-green-300 text-xs flex items-center gap-2">
-                  <CheckCircle2 size={16} /> Your response has been submitted and returned to the review queue.
-                </div>
-              ) : (
-                <form onSubmit={handleInfoSubmit} className="space-y-4 pt-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-                      Your Response / Clarification
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={infoResponseText}
-                      onChange={(e) => setInfoResponseText(e.target.value)}
-                      placeholder="Provide the requested details or answers here..."
-                      className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-red-600"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-                      Attach Supplementary Document (Optional)
-                    </label>
-                    <input
-                      type="file"
-                      accept=".pdf,image/png,image/jpeg"
-                      onChange={(e) => setAdditionalFile(e.target.files?.[0])}
-                      className="block w-full text-xs text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-neutral-800 file:text-white hover:file:bg-neutral-700 cursor-pointer"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={isSubmittingInfo}
-                    className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition shadow-lg shadow-red-600/30 disabled:opacity-50"
-                  >
-                    {isSubmittingInfo ? 'Submitting...' : 'Submit Response & Resubmit'}
-                  </button>
-                </form>
-              )}
-            </div>
-          )}
-
-          {/* 3. APPROVED */}
-          {status === 'approved' && (
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-green-500/10 border border-green-500/20 text-green-500 flex items-center justify-center mx-auto">
-                <CheckCircle2 size={32} />
-              </div>
-              <span className="inline-block px-3 py-1 bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-semibold rounded-full uppercase tracking-wider">
-                Organization Verified
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Welcome to SawaFlix, {orgName}!
-              </h1>
-              <p className="text-sm text-neutral-400 max-w-lg mx-auto">
-                An invitation claim link has been emailed to your designated administrator ({appData?.representative?.email || 'your registered email'}). Follow the link to activate your organization creator-admin workspace.
-              </p>
-            </div>
-          )}
-
-          {/* 4. REJECTED */}
-          {status === 'rejected' && (
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mx-auto">
-                <XCircle size={32} />
-              </div>
-              <span className="inline-block px-3 py-1 bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-semibold rounded-full uppercase tracking-wider">
-                Application Declined
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Application Not Approved
-              </h1>
-              {appData?.reviewNotes && (
-                <div className="p-4 rounded-xl bg-red-950/20 border border-red-800/40 text-xs text-red-300 max-w-lg mx-auto text-left">
-                  <strong>Feedback from Reviewer:</strong>
-                  <p className="mt-1">{appData.reviewNotes}</p>
-                </div>
-              )}
-              <p className="text-xs text-neutral-400 max-w-md mx-auto">
-                You may review and address the feedback to submit a new application once eligibility criteria are satisfied.
-              </p>
-              <div className="pt-2">
+            {status === 'info_requested' && (
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[color:var(--border)] p-4">
+                <p className="text-sm text-[color:var(--muted-foreground)]">Send the requested details or documents to our team through support.</p>
                 <Link
-                  href="/creator/organization/apply"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-xl text-xs font-semibold transition"
+                  href="/dashboard/support"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--foreground)] px-4 text-xs font-semibold text-[color:var(--background)] hover:opacity-90"
                 >
-                  Review & Reapply
+                  <LifeBuoy size={14} /> Contact support
                 </Link>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Submitted Summary Overview */}
-          <div className="mt-8 pt-8 border-t border-neutral-800 text-left">
-            <h3 className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-4">
-              Submitted Organization Profile
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-neutral-300">
-              <div className="p-3 bg-neutral-950 rounded-xl border border-neutral-800/80">
-                <span className="text-neutral-500 block mb-0.5">Registration</span>
-                <span className="font-semibold text-white">
-                  {appData?.registration?.country || 'N/A'} • {appData?.registration?.registrationNumber || 'N/A'}
-                </span>
+            {status === 'rejected' && (
+              <div className="mt-5">
+                <Link
+                  href="/creator/organization/apply"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[color:var(--foreground)] px-5 text-sm font-semibold text-[color:var(--background)] hover:opacity-90"
+                >
+                  Start a new application
+                </Link>
               </div>
-              <div className="p-3 bg-neutral-950 rounded-xl border border-neutral-800/80">
-                <span className="text-neutral-500 block mb-0.5">Designated Administrator</span>
-                <span className="font-semibold text-white">
-                  {appData?.representative?.fullName || 'N/A'} ({appData?.representative?.email || 'N/A'})
-                </span>
-              </div>
-              <div className="p-3 bg-neutral-950 rounded-xl border border-neutral-800/80 sm:col-span-2">
-                <span className="text-neutral-500 block mb-0.5">Sectors</span>
-                <span className="font-semibold text-white">
-                  {Array.isArray(appData?.organization?.sectors)
-                    ? appData.organization.sectors.join(', ')
-                    : 'N/A'}
-                </span>
-              </div>
-            </div>
-          </div>
+            )}
+
+            {status === 'approved' && rep.email && (
+              <p className="mt-5 text-sm text-[color:var(--muted-foreground)]">
+                Invitation sent to <span className="font-medium text-[color:var(--foreground)]">{rep.email}</span>.
+              </p>
+            )}
+          </section>
+
+          <SummaryCard title="Submitted details">
+            <SummaryRow label="Legal name">{org.legalName}</SummaryRow>
+            <SummaryRow label="Type">{typeLabel}</SummaryRow>
+            <SummaryRow label="Sectors">{Array.isArray(org.sectors) ? org.sectors.join(', ') : null}</SummaryRow>
+            <SummaryRow label="Country">{reg.country}</SummaryRow>
+            <SummaryRow label="Registration number">{reg.registrationNumber}</SummaryRow>
+            <SummaryRow label="Representative">
+              {rep.fullName ? `${rep.fullName}${rep.title ? `, ${rep.title}` : ''}` : null}
+            </SummaryRow>
+            <SummaryRow label="Representative email">{rep.email}</SummaryRow>
+          </SummaryCard>
         </div>
-      </div>
+      </OnboardingPage>
     </DashboardWrapper>
   );
 }

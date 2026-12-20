@@ -2,25 +2,27 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import ProgressBar from './ProgressBar';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Step1Category from './Step1Category';
 import Step2Identity from './Step2Identity';
 import Step3Professional from './Step3Professional';
 import Step4Portfolio from './Step4Portfolio';
 import Step5Summary from './Step5Summary';
 import { getDraft, saveDraft, submitVerification } from '../../lib/verification';
-import { useRouter } from 'next/navigation';
 import StatusModal from '../Dashboard/StatusModal';
+import { Button, LoadingState, OnboardingPage, WizardShell } from './ui';
 
 const steps = [
-    { id: 1, name: 'Category' },
-    { id: 2, name: 'Identity' },
-    { id: 3, name: 'Professional' },
-    { id: 4, name: 'Portfolio' },
-    { id: 5, name: 'Summary' },
+    { id: 1, title: 'Category' },
+    { id: 2, title: 'Identity' },
+    { id: 3, title: 'Experience' },
+    { id: 4, title: 'Documents & links' },
+    { id: 5, title: 'Review' },
 ];
 
-const CreatorWizard = () => {
+const CreatorWizard = ({ onChangeTrack }) => {
+    const router = useRouter();
     const [currentStep, setCurrentStep] = useState(1);
     const [formData, setFormData] = useState({
         category: '',
@@ -32,6 +34,7 @@ const CreatorWizard = () => {
     const [isLoaded, setIsLoaded] = useState(false);
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [confirmed, setConfirmed] = useState(false);
     const [modal, setModal] = useState({ isOpen: false, type: 'success', title: '', message: '' });
 
     useEffect(() => {
@@ -64,7 +67,7 @@ const CreatorWizard = () => {
             }
         };
         loadDraft();
-    }, []);
+    }, [router]);
 
     const persistDraft = async (step, data) => {
         try {
@@ -100,37 +103,44 @@ const CreatorWizard = () => {
         const newErrors = {};
 
         if (step === 1) {
-            if (!formData.category) newErrors.category = "Please select a creator category to continue.";
+            if (!formData.category) newErrors.category = "Choose the category that best describes your work.";
         } else if (step === 2) {
             const id = formData.identity || {};
-            if (!id.legalName) newErrors.legalName = "Legal Name is required.";
-            if (!id.creatorName) newErrors.creatorName = "Creator Name is required.";
-            if (!id.ethnicGroup) newErrors.ethnicGroup = "Ethnic Group / Community is required.";
-            if (!id.dateOfBirth) newErrors.dateOfBirth = "Date of Birth is required.";
-            if (!id.stage_name) newErrors.stage_name = "Stage Name is required.";
-            if (!id.bio) newErrors.bio = "Bio is required.";
+            if (!id.legalName) newErrors.legalName = "Enter your legal name.";
+            if (!id.creatorName) newErrors.creatorName = "Enter your creator name.";
+            if (!id.ethnicGroup) newErrors.ethnicGroup = "Choose your community.";
+            if (!id.dateOfBirth) newErrors.dateOfBirth = "Enter your date of birth.";
+            if (!id.stage_name) newErrors.stage_name = "Enter your stage name.";
+            if (!id.bio) newErrors.bio = "Write a short personal bio.";
         } else if (step === 3) {
             const pro = formData.professional || {};
-            if (!pro.experienceTime) newErrors.experienceTime = "Experience is required.";
-            if (!pro.bio || pro.bio.length < 10) newErrors.bio = "Professional bio must be at least 10 characters.";
+            if (!pro.experienceTime) newErrors.experienceTime = "Tell us how long you have been creating.";
+            if (!pro.bio || pro.bio.length < 10) newErrors.bio = "Your professional bio needs at least 10 characters.";
         } else if (step === 4) {
-            if (!formData.documents?.national_id_url) newErrors.national_id = "Please upload your National ID to continue.";
-            if (!formData.documents?.selfie_url) newErrors.selfie = "Please upload a Selfie to continue.";
-            
+            if (!formData.documents?.national_id_url) newErrors.national_id = "Upload a government ID to continue.";
+            if (!formData.documents?.selfie_url) newErrors.selfie = "Upload a selfie to continue.";
+
             const validLinks = formData.portfolio?.links?.filter(l => l && l.trim() !== '') || [];
             if (validLinks.length === 0) {
-                newErrors.links = "Please provide at least one platform link to your work.";
+                newErrors.links = "Add at least one link to your work.";
             }
+        } else if (step === 5) {
+            if (!confirmed) newErrors.confirmed = "Please confirm your details before submitting.";
         }
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
 
+    const scrollToTop = () => {
+        if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     const handleNext = async () => {
         if (validateStep(currentStep)) {
             const nextStep = Math.min(currentStep + 1, steps.length);
             setCurrentStep(nextStep);
+            scrollToTop();
             await persistDraft(nextStep, formData);
         }
     };
@@ -138,17 +148,22 @@ const CreatorWizard = () => {
     const handleBack = async () => {
         const prevStep = Math.max(currentStep - 1, 1);
         setCurrentStep(prevStep);
-        await persistDraft(prevStep, formData);
         setErrors({});
+        scrollToTop();
+        await persistDraft(prevStep, formData);
     };
 
-    const router = useRouter();
+    const goToStep = (step) => {
+        setCurrentStep(step);
+        setErrors({});
+        scrollToTop();
+    };
 
     const handleSubmit = async () => {
+        if (!validateStep(5)) return;
         setIsSubmitting(true);
         try {
-            console.log("Submitting:", formData);
-            const result = await submitVerification({
+            await submitVerification({
                 category: formData.category,
                 form_data: {
                     identity: formData.identity,
@@ -158,29 +173,24 @@ const CreatorWizard = () => {
                         national_id_url: formData.documents.national_id_url,
                         endorsement_letter_url: formData.documents.endorsement_letter_url
                     },
-                    links: formData.portfolio?.links?.filter(l => l.trim() !== '') || []
+                    links: formData.portfolio?.links?.filter(l => l && l.trim() !== '') || []
                 }
             });
-            console.log("✅ Submission success:", result);
-            
-            // Show premium success modal
+
             setModal({
                 isOpen: true,
                 type: 'success',
-                title: 'Application Received',
-                message: 'Thank you for applying to be a SawaFlix Creator. Our team will review your submission within 5 business days.'
+                title: 'Application received',
+                message: 'Thanks for applying to become a SawaFlix creator. Our team will review your application within 5 business days.'
             });
-            
         } catch (error) {
-            console.error("❌ Submission failed:", error);
+            console.error("Submission failed:", error);
             setIsSubmitting(false);
-            
-            // Show premium error modal
             setModal({
                 isOpen: true,
                 type: 'error',
-                title: 'Submission Failed',
-                message: 'We encountered an error while processing your application. Please check your connection and try again.'
+                title: 'Submission failed',
+                message: 'We could not submit your application. Check your connection and try again.'
             });
         }
     };
@@ -197,147 +207,89 @@ const CreatorWizard = () => {
         setModal({ isOpen: true, type, title, message });
     };
 
-    if (!isLoaded) return (
-        <div className="relative min-h-[calc(100vh-4rem)] w-full flex items-center justify-center p-4 sm:p-8 font-sans text-white antialiased overflow-hidden rounded-[2.5rem] bg-[#0B0E14]">
-            <div className="w-full max-w-4xl h-[70vh] bg-[#131722] rounded-[2.5rem] border border-white/5 shadow-2xl flex flex-col animate-pulse">
-                <div className="h-24 bg-[#0B0E14] border-b border-white/5 flex flex-col items-center justify-center px-6 py-6 shrink-0 rounded-t-[2.5rem]">
-                    <div className="h-6 w-64 bg-white/10 rounded-full mb-3"></div>
-                    <div className="h-3 w-40 bg-white/5 rounded-full"></div>
-                </div>
-                <div className="flex-1 p-6 sm:p-10 space-y-8 overflow-hidden">
-                    <div className="flex justify-between items-center max-w-2xl mx-auto w-full mb-8">
-                        {[1, 2, 3, 4, 5].map(i => (
-                            <div key={i} className="h-2 w-full mx-1 bg-white/5 rounded-full"></div>
-                        ))}
-                    </div>
-                    <div className="space-y-6 max-w-2xl mx-auto w-full">
-                        <div className="h-14 bg-white/5 rounded-2xl w-full"></div>
-                        <div className="h-14 bg-white/5 rounded-2xl w-full"></div>
-                        <div className="h-14 bg-white/5 rounded-2xl w-full"></div>
-                    </div>
-                </div>
-                <div className="h-20 bg-[#0B0E14] border-t border-white/5 flex justify-between items-center px-6 rounded-b-[2.5rem] shrink-0">
-                    <div className="h-8 w-24 bg-white/5 rounded-full"></div>
-                    <div className="h-12 w-40 bg-white/10 rounded-2xl"></div>
-                </div>
-            </div>
-        </div>
-    );
+    const isLastStep = currentStep === steps.length;
 
     return (
-        <div className="relative min-h-[calc(100vh-4rem)] w-full flex items-center justify-center p-4 sm:p-8 font-sans text-white antialiased overflow-hidden rounded-tl-3xl rounded-bl-3xl bg-[#0B0E14]">
-            {/* Cinematic Overlay - removed background image for cleaner youtube-like look */}
-            <div className="absolute inset-0 bg-[#0B0E14] z-0" />
+        <OnboardingPage
+            title="Creator application"
+            description="Tell us about yourself and your work. We use this to verify your identity and set up your creator profile."
+            aside={onChangeTrack && (
+                <Button variant="ghost" onClick={onChangeTrack} className="h-9 px-3 text-xs">
+                    <ArrowLeft size={14} /> Change application type
+                </Button>
+            )}
+        >
+            {!isLoaded ? (
+                <LoadingState label="Loading your application…" />
+            ) : (
+                <WizardShell
+                    steps={steps}
+                    currentStep={currentStep}
+                    footer={
+                        <>
+                            {currentStep > 1 ? (
+                                <Button variant="ghost" onClick={handleBack} disabled={isSubmitting}>
+                                    <ArrowLeft size={16} /> Back
+                                </Button>
+                            ) : <span />}
+                            {isLastStep ? (
+                                <Button variant="accent" onClick={handleSubmit} loading={isSubmitting}>
+                                    {isSubmitting ? 'Submitting…' : 'Submit application'}
+                                </Button>
+                            ) : (
+                                <Button onClick={handleNext}>
+                                    Continue <ArrowRight size={16} />
+                                </Button>
+                            )}
+                        </>
+                    }
+                >
+                    <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                            key={currentStep}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.15 }}
+                        >
+                            {currentStep === 1 && (
+                                <Step1Category data={formData} updateData={handleStep1Update} errors={errors} />
+                            )}
+                            {currentStep === 2 && (
+                                <Step2Identity data={formData.identity} updateData={(d) => updateFormData('identity', d)} errors={errors} />
+                            )}
+                            {currentStep === 3 && (
+                                <Step3Professional data={formData.professional} updateData={(d) => updateFormData('professional', d)} errors={errors} />
+                            )}
+                            {currentStep === 4 && (
+                                <Step4Portfolio data={formData.portfolio} documents={formData.documents} updatePortfolio={(d) => updateFormData('portfolio', d)} updateDocuments={(d) => updateFormData('documents', d)} errors={errors} showModal={showModal} />
+                            )}
+                            {currentStep === 5 && (
+                                <Step5Summary
+                                    formData={formData}
+                                    onEdit={goToStep}
+                                    confirmed={confirmed}
+                                    onConfirmChange={(value) => {
+                                        setConfirmed(value);
+                                        if (value) setErrors(prev => { const n = { ...prev }; delete n.confirmed; return n; });
+                                    }}
+                                    errors={errors}
+                                />
+                            )}
+                        </motion.div>
+                    </AnimatePresence>
+                </WizardShell>
+            )}
 
-            <style jsx>{`
-                .glass-card {
-                    background: #131722;
-                    border: 1px solid rgba(255, 255, 255, 0.05);
-                    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-                }
-            `}</style>
-            
-            <div className="absolute inset-0 z-0 pointer-events-none" />
-
-            {/* Centralized Creator Application Card */}
-            <div className="relative z-10 w-full max-w-4xl bg-transparent flex flex-col max-h-full py-4">
-                
-                {/* Header Context */}
-                <div className="relative pb-6 flex flex-col sm:flex-row sm:items-end justify-between overflow-hidden shrink-0 border-b border-white/10 mb-6">
-                    <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2">
-                            Creator Verification
-                        </h1>
-                        <p className="text-zinc-400 text-sm font-medium">
-                            Complete your profile to unlock creator tools.
-                        </p>
-                    </div>
-                    <div className="mt-4 sm:mt-0 text-left sm:text-right">
-                        <p className="text-zinc-500 text-[10px] font-bold tracking-widest uppercase">
-                            Step {currentStep} of {steps.length}
-                        </p>
-                        <p className="text-white text-sm font-bold mt-1">
-                            {steps[currentStep - 1]?.name}
-                        </p>
-                    </div>
-                </div>
-
-                {/* Form Content Area */}
-                <div className="flex-1 flex flex-col relative overflow-y-auto scrollbar-hide pb-20">
-                    <div className="w-full mb-8 shrink-0">
-                        <ProgressBar currentStep={currentStep} steps={steps} />
-                    </div>
-
-                    <div className="max-w-2xl mx-auto w-full flex-1 pb-4">
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={currentStep}
-                                initial={{ opacity: 0, x: 20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -20 }}
-                                transition={{ duration: 0.3, ease: 'easeOut' }}
-                            >
-                                {currentStep === 1 && (
-                                    <Step1Category data={formData} updateData={handleStep1Update} errors={errors} showModal={showModal} />
-                                )}
-                                {currentStep === 2 && (
-                                    <Step2Identity data={formData.identity} updateData={(d) => updateFormData('identity', d)} errors={errors} showModal={showModal} />
-                                )}
-                                {currentStep === 3 && (
-                                    <Step3Professional data={formData.professional} updateData={(d) => updateFormData('professional', d)} errors={errors} showModal={showModal} />
-                                )}
-                                {currentStep === 4 && (
-                                    <Step4Portfolio data={formData.portfolio} documents={formData.documents} updatePortfolio={(d) => updateFormData('portfolio', d)} updateDocuments={(d) => updateFormData('documents', d)} errors={errors} showModal={showModal} />
-                                )}
-                                {currentStep === 5 && (
-                                    <Step5Summary formData={formData} onSubmit={handleSubmit} isSubmitting={isSubmitting} showModal={showModal} />
-                                )}
-                            </motion.div>
-                        </AnimatePresence>
-                    </div>
-                </div>
-
-                {/* Navigation Footer */}
-                <div className="pt-6 border-t border-white/10 flex items-center justify-between shrink-0 z-20 mt-8">
-                    <div>
-                        {currentStep > 1 && (
-                            <button
-                                onClick={handleBack}
-                                className="px-5 py-2.5 text-sm font-bold text-zinc-400 hover:text-white transition-colors flex items-center gap-2 group rounded-full hover:bg-white/5"
-                            >
-                                <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-                                </svg>
-                                Back
-                            </button>
-                        )}
-                    </div>
-
-                    <div>
-                        {currentStep < 5 && (
-                            <button
-                                onClick={handleNext}
-                                className="px-6 py-2.5 bg-white text-black hover:bg-zinc-200 rounded-full font-bold text-sm transition-all flex items-center gap-2 group"
-                            >
-                                Continue
-                                <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                                </svg>
-                            </button>
-                        )}
-                    </div>
-                </div>
-            </div>
-            {/* Success/Error Modal */}
             <StatusModal
                 isOpen={modal.isOpen}
                 onClose={handleModalClose}
                 type={modal.type}
                 title={modal.title}
                 message={modal.message}
-                actionText={modal.type === 'success' ? 'Go to Dashboard' : 'Try Again'}
+                actionText={modal.type === 'success' ? 'Go to dashboard' : 'Try again'}
             />
-        </div>
+        </OnboardingPage>
     );
 };
 
