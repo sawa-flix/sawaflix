@@ -1,32 +1,13 @@
 import React, { useState } from 'react';
-import WizardSelect from './WizardSelect';
+import { Lock } from 'lucide-react';
+import { Field, Notice, SelectInput, StepHeader, TextArea, TextInput } from './ui';
 
-const inputClass = (hasError) =>
-    `w-full rounded-2xl px-5 py-4 text-white placeholder-zinc-600 focus:outline-none focus:ring-2 transition-all font-bold text-sm bg-white/5 border hover:bg-white/10 ${
-        hasError
-            ? 'border-red-500/50 focus:ring-red-500/30'
-            : 'border-white/10 focus:ring-white/20 focus:border-white/30'
-    } shadow-inner`;
-
-const textAreaClass = (hasError) =>
-    `w-full text-white text-sm font-bold placeholder-zinc-600 focus:outline-none resize-none rounded-2xl px-5 py-4 bg-white/5 border hover:bg-white/10 transition-all ${
-        hasError
-            ? 'border-red-500/50 focus:ring-red-500/30'
-            : 'border-white/10 focus:ring-white/20 focus:border-white/30'
-    } shadow-inner`;
-
-const FieldError = ({ message }) => message ? (
-    <p className="text-red-400 text-[10px] mt-2 ml-2 font-black uppercase tracking-widest flex items-center gap-1.5 animate-in fade-in slide-in-from-top-1">
-        <svg className="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
-        {message}
-    </p>
-) : null;
+// Common Cameroonian communities; "Other" lets the applicant type their own.
+const standardEthnicGroups = ['Bamiléké', 'Beti', 'Kirdi', 'Sawa', 'Fulani', 'Tikar', 'Bassa', 'Bakweri', 'Maka', 'Douala'];
 
 const Step2Identity = ({ data, updateData, errors = {} }) => {
-    // Standard list of Cameroonian ethnic groups
-    const standardEthnicGroups = ['Bamiléké', 'Beti', 'Kirdi', 'Sawa', 'Fulani', 'Tikar', 'Bassa', 'Bakweri', 'Maka', 'Douala', 'Other'];
     const [isCustomEthnic, setIsCustomEthnic] = useState(
-        data.ethnicGroup && !standardEthnicGroups.includes(data.ethnicGroup) && data.ethnicGroup !== 'Other'
+        Boolean(data.ethnicGroup) && !standardEthnicGroups.includes(data.ethnicGroup)
     );
 
     const handleChange = (e) => {
@@ -34,8 +15,9 @@ const Step2Identity = ({ data, updateData, errors = {} }) => {
         updateData({ [name]: value });
     };
 
-    const handleSelectChange = (value) => {
-        if (value === 'Other') {
+    const handleSelectChange = (e) => {
+        const value = e.target.value;
+        if (value === '__other') {
             setIsCustomEthnic(true);
             updateData({ ethnicGroup: '' });
         } else {
@@ -45,135 +27,61 @@ const Step2Identity = ({ data, updateData, errors = {} }) => {
     };
 
     return (
-        <div className="space-y-8">
-            <div className="space-y-2 text-center sm:text-left">
-                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Tell us about yourself</h2>
-                <p className="text-zinc-400 text-xs sm:text-sm font-medium">We need your real identity details to verify your account securely.</p>
-            </div>
+        <div>
+            <StepHeader
+                title="About you"
+                description="We use your legal details to verify your identity. Only your stage name and bio appear on your public profile."
+            />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
-                <div className="col-span-1">
-                    <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 ml-1">
-                        Legal Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        name="legalName"
-                        value={data.legalName || ''}
-                        onChange={handleChange}
-                        placeholder="Your full legal name"
-                        className={inputClass(!!errors.legalName)}
-                    />
-                    <FieldError message={errors.legalName} />
-                </div>
+            <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-2">
+                <Field label="Legal name" htmlFor="legalName" required error={errors.legalName}>
+                    <TextInput id="legalName" name="legalName" value={data.legalName || ''} onChange={handleChange} placeholder="As it appears on your ID" autoComplete="name" error={errors.legalName} />
+                </Field>
 
-                <div className="col-span-1">
-                    <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 ml-1">
-                        Creator Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        name="creatorName"
-                        value={data.creatorName || ''}
-                        onChange={handleChange}
-                        placeholder="Main creator handle"
-                        className={inputClass(!!errors.creatorName)}
-                    />
-                    <FieldError message={errors.creatorName} />
-                </div>
+                <Field label="Date of birth" htmlFor="dateOfBirth" required error={errors.dateOfBirth}>
+                    <TextInput id="dateOfBirth" type="date" name="dateOfBirth" value={data.dateOfBirth || ''} onChange={handleChange} error={errors.dateOfBirth} />
+                </Field>
 
-                <div className="col-span-1">
-                    <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 ml-1">
-                        Date of Birth <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="date"
-                        name="dateOfBirth"
-                        value={data.dateOfBirth || ''}
-                        onChange={handleChange}
-                        className={inputClass(!!errors.dateOfBirth)}
-                    />
-                    <FieldError message={errors.dateOfBirth} />
-                </div>
+                <Field label="Stage name" htmlFor="stage_name" required hint="Shown on your public profile." error={errors.stage_name}>
+                    <TextInput id="stage_name" name="stage_name" value={data.stage_name || ''} onChange={handleChange} placeholder="e.g. Mama Sawa" error={errors.stage_name} />
+                </Field>
 
-                <div className="col-span-1">
-                    <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 ml-1">
-                        Stage Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        name="stage_name"
-                        value={data.stage_name || ''}
-                        onChange={handleChange}
-                        placeholder="Your stage name or alias"
-                        className={inputClass(!!errors.stage_name)}
-                    />
-                    <FieldError message={errors.stage_name} />
-                </div>
+                <Field label="Creator name" htmlFor="creatorName" required hint="Your main handle on other platforms." error={errors.creatorName}>
+                    <TextInput id="creatorName" name="creatorName" value={data.creatorName || ''} onChange={handleChange} placeholder="e.g. @mamasawa" error={errors.creatorName} />
+                </Field>
 
-                <div className="col-span-1 sm:col-span-2">
-                    <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 ml-1">
-                        Community / Ethnic Group <span className="text-red-500">*</span>
-                    </label>
-                    
-                    {!isCustomEthnic ? (
-                        <WizardSelect
-                            value={data.ethnicGroup}
-                            onChange={handleSelectChange}
-                            options={standardEthnicGroups}
-                            placeholder="Select your community..."
-                            error={!!errors.ethnicGroup}
+                <Field label="Community / ethnic group" htmlFor="ethnicGroup" required error={errors.ethnicGroup} className="@2xl:col-span-2">
+                    <SelectInput
+                        id="ethnicGroup"
+                        value={isCustomEthnic ? '__other' : (data.ethnicGroup || '')}
+                        onChange={handleSelectChange}
+                        error={!isCustomEthnic && errors.ethnicGroup}
+                    >
+                        <option value="" disabled>Select your community</option>
+                        {standardEthnicGroups.map((g) => <option key={g} value={g}>{g}</option>)}
+                        <option value="__other">Other</option>
+                    </SelectInput>
+                    {isCustomEthnic && (
+                        <TextInput
+                            name="ethnicGroup"
+                            value={data.ethnicGroup || ''}
+                            onChange={handleChange}
+                            placeholder="Enter your community"
+                            className="mt-2"
+                            error={errors.ethnicGroup}
+                            autoFocus
                         />
-                    ) : (
-                        <div className="space-y-3">
-                            <WizardSelect
-                                value="Other"
-                                onChange={handleSelectChange}
-                                options={standardEthnicGroups}
-                                placeholder="Select your community..."
-                                error={false}
-                            />
-                            <input
-                                type="text"
-                                name="ethnicGroup"
-                                value={data.ethnicGroup || ''}
-                                onChange={handleChange}
-                                placeholder="Please specify your ethnic group..."
-                                className={inputClass(!!errors.ethnicGroup)}
-                                autoFocus
-                            />
-                        </div>
                     )}
-                    <FieldError message={errors.ethnicGroup} />
-                </div>
+                </Field>
 
-                <div className="col-span-1 sm:col-span-2">
-                    <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 ml-1">
-                        Personal Bio <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                        name="bio"
-                        value={data.bio || ''}
-                        onChange={handleChange}
-                        placeholder="Tell us a bit about your background and story..."
-                        rows={4}
-                        className={textAreaClass(!!errors.bio)}
-                    />
-                    <FieldError message={errors.bio} />
-                </div>
+                <Field label="Personal bio" htmlFor="identityBio" required error={errors.bio} className="@2xl:col-span-2">
+                    <TextArea id="identityBio" name="bio" value={data.bio || ''} onChange={handleChange} placeholder="A few sentences about who you are and where you come from." error={errors.bio} />
+                </Field>
             </div>
 
-            <div className="flex items-start gap-4 p-5 rounded-2xl bg-linear-to-br from-zinc-800/30 to-transparent border border-white/5">
-                <div className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center bg-zinc-800/50">
-                    <svg className="w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                </div>
-                <div className="pt-0.5">
-                    <h4 className="font-black text-zinc-300 text-xs tracking-wider uppercase mb-1.5">Privacy First</h4>
-                    <p className="text-xs text-zinc-500 leading-relaxed font-medium">Your legal details are securely stored. Only your Stage Name and Bio are shown to the public.</p>
-                </div>
-            </div>
+            <Notice icon={Lock} className="mt-7">
+                Your legal name and date of birth are stored securely and only used for verification.
+            </Notice>
         </div>
     );
 };
