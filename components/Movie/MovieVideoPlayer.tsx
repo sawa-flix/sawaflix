@@ -62,6 +62,23 @@ export default function MovieVideoPlayer({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [playbackError, setPlaybackError] = useState(false);
+  const latestProgressRef = useRef({ videoId, currentTime: 0, duration: 0, title, poster });
+
+  useEffect(() => {
+    latestProgressRef.current = { videoId, currentTime, duration, title, poster };
+  }, [videoId, currentTime, duration, title, poster]);
+
+  // Flush a forced (non-throttled) server sync when this player unmounts or
+  // the video changes, so closing the player doesn't lose up to the last
+  // throttle window's worth of resume position.
+  useEffect(() => {
+    return () => {
+      const snap = latestProgressRef.current;
+      if (snap.videoId && snap.currentTime > 0) {
+        saveMovieProgress(snap.videoId, snap.currentTime, snap.duration, { title: snap.title, artworkUrl: snap.poster }, true);
+      }
+    };
+  }, [videoId]);
 
   useEffect(() => {
     setIsPlaying(playing);
@@ -86,15 +103,15 @@ export default function MovieVideoPlayer({
   const handleProgress = useCallback((state: { playedSeconds: number }) => {
     setCurrentTime(state.playedSeconds);
     onProgress(state.playedSeconds, duration);
-    saveMovieProgress(videoId, state.playedSeconds, duration);
+    saveMovieProgress(videoId, state.playedSeconds, duration, { title, artworkUrl: poster });
     if (previewLimitSeconds && state.playedSeconds >= previewLimitSeconds && !previewTriggeredRef.current) {
       previewTriggeredRef.current = true;
       setIsPlaying(false);
       onPlaybackStateChange(false);
-      saveMovieProgress(videoId, state.playedSeconds, duration);
+      saveMovieProgress(videoId, state.playedSeconds, duration, { title, artworkUrl: poster });
       onPreviewLimitReached?.();
     }
-  }, [duration, onPlaybackStateChange, onPreviewLimitReached, onProgress, previewLimitSeconds, videoId]);
+  }, [duration, onPlaybackStateChange, onPreviewLimitReached, onProgress, previewLimitSeconds, videoId, title, poster]);
 
   const handleReady = () => {
     setReady(true);
@@ -177,7 +194,7 @@ export default function MovieVideoPlayer({
           onPause={() => { setIsPlaying(false); onPlaybackStateChange(false); }}
           onProgress={handleProgress}
           onDuration={handleDuration}
-          onEnded={() => { markMovieCompleted(videoId, duration); setIsPlaying(false); onPlaybackStateChange(false); onEnded(); }}
+          onEnded={() => { markMovieCompleted(videoId, duration, { title, artworkUrl: poster }); setIsPlaying(false); onPlaybackStateChange(false); onEnded(); }}
           onError={() => setPlaybackError(true)}
           config={{
             youtube: { playerVars: { controls: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1 } },

@@ -537,7 +537,13 @@ export default function BottomPlayer() {
                 onDuration={(d) => setDuration(d)}
                 onEnded={playNext}
                 onPlay={() => setIsPlaying(true)}
-                onPause={() => setIsPlaying(false)}
+                onPause={() => {
+                  setIsPlaying(false);
+                  // Force an immediate (non-throttled) sync on pause so
+                  // closing/backgrounding the app doesn't lose up to the
+                  // last throttle window's worth of resume position.
+                  saveMusicProgress(currentTrack, currentTime, duration, true);
+                }}
                 width="0" height="0"
                 config={{
                   youtube: { playerVars: { showinfo: 0, controls: 0, autoplay: 1, playsinline: 1 } },

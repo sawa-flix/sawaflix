@@ -8,8 +8,8 @@ import Link from 'next/link';
 import { stashReelForHandoff } from '@/utils/reels/reelHandoff';
 import { fetchCuratedMovies } from '@/components/Movie/movieApi';
 import { MovieViewerPresence } from '@/components/Movie/MovieViewerPresence';
-import { readMusicProgress } from '@/components/Music/musicProgress';
-import { readAllMovieProgress } from '@/components/Movie/movieProgress';
+import { readMusicProgress, fetchRemoteMusicProgress } from '@/components/Music/musicProgress';
+import { readAllMovieProgress, fetchRemoteMovieProgress } from '@/components/Movie/movieProgress';
 
 const TOP_ARTISTS = [
   { id: 'jovi', name: 'Jovi', image: 'https://i.ibb.co/TD26rNtX/jovi-2.png' },
@@ -73,16 +73,24 @@ const RightSidebar = () => {
   }, [pathname]);
 
   React.useEffect(() => {
-    const refreshResume = () => {
+    // Show the local (same-device) cache instantly, then reconcile with the
+    // server's cross-device history as soon as it loads — server wins once
+    // it's back, per the "server data is authoritative" rule.
+    const refreshResumeLocal = () => {
       setMusicResume(readMusicProgress().slice(0, 3));
       setMovieResume(readAllMovieProgress().slice(0, 3));
     };
-    refreshResume();
-    window.addEventListener('sawaflix:music-progress-updated', refreshResume);
-    window.addEventListener('sawaflix:movie-progress-updated', refreshResume);
+    const refreshResumeRemote = () => {
+      fetchRemoteMusicProgress(3).then((items) => setMusicResume(items.slice(0, 3))).catch(() => {});
+      fetchRemoteMovieProgress(3).then((items) => setMovieResume(items.slice(0, 3))).catch(() => {});
+    };
+    refreshResumeLocal();
+    refreshResumeRemote();
+    window.addEventListener('sawaflix:music-progress-updated', refreshResumeLocal);
+    window.addEventListener('sawaflix:movie-progress-updated', refreshResumeLocal);
     return () => {
-      window.removeEventListener('sawaflix:music-progress-updated', refreshResume);
-      window.removeEventListener('sawaflix:movie-progress-updated', refreshResume);
+      window.removeEventListener('sawaflix:music-progress-updated', refreshResumeLocal);
+      window.removeEventListener('sawaflix:movie-progress-updated', refreshResumeLocal);
     };
   }, []);
 
