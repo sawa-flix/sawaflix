@@ -73,7 +73,7 @@ function ReelCard({
       onClick={onOpen}
       whileHover={{ y: locked ? 0 : -6 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="group relative aspect-9/16 w-[140px] shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-[var(--surface)] shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:w-[170px]"
+      className="group relative aspect-9/16 w-[140px] shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-[#1a1530] shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:w-[170px]"
     >
       <HoverPreview item={item} />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/5 to-transparent" />
@@ -190,15 +190,15 @@ export default function TrendingReels({ reels, status, onRetry }: TrendingReelsP
   const remaining = signedIn ? Infinity : Math.max(0, FREE_REEL_LIMIT - watched.length);
 
   return (
-    <section className="bg-[var(--background-secondary)] px-5 py-14 sm:px-8 lg:px-12">
+    <section className="bg-[#100d1e] px-5 py-14 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Flame size={18} className="text-[var(--primary)]" />
-              <h2 className="text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">Trending Reels</h2>
+              <Flame size={18} className="text-[#ff5a3d]" />
+              <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Trending Reels</h2>
             </div>
-            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            <p className="mt-1 text-sm text-white/55">
               {signedIn
                 ? 'Short, sharp and made for Cameroon — keep scrolling.'
                 : remaining > 0
@@ -209,25 +209,25 @@ export default function TrendingReels({ reels, status, onRetry }: TrendingReelsP
         </div>
 
         {status === 'error' ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] py-12 text-center">
-            <p className="text-sm text-[var(--muted-foreground)]">Couldn&apos;t load reels right now.</p>
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-[#1a1530] py-12 text-center">
+            <p className="text-sm text-white/55">Couldn&apos;t load reels right now.</p>
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/15"
             >
               <RefreshCw size={12} /> Retry
             </button>
           </div>
         ) : status === 'ready' && reels.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border)] py-12 text-center text-sm text-[var(--muted-foreground)]">
+          <div className="rounded-2xl border border-dashed border-white/10 py-12 text-center text-sm text-white/55">
             Nothing here yet for this category — try another filter.
           </div>
         ) : (
           <div className="flex gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {status === 'loading'
               ? Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="aspect-9/16 w-[140px] shrink-0 animate-pulse rounded-2xl bg-[var(--surface)] sm:w-[170px]" />
+                  <div key={i} className="aspect-9/16 w-[140px] shrink-0 animate-pulse rounded-2xl bg-[#1a1530] sm:w-[170px]" />
                 ))
               : reels.map((r) => {
                   const alreadyCounted = watched.includes(r.id);

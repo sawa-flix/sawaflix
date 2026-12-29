@@ -1,6 +1,8 @@
 // Shared shape + fetch helper for the public, unauthenticated landing-page
-// sections (Movies, Trending Reels). Backed by /api/feed/public, which is
-// CDN-cached (s-maxage=60) and needs no auth — safe for anonymous visitors.
+// Trending Reels section. Backed by /api/feed/public, which is CDN-cached
+// (s-maxage=60) and needs no auth — safe for anonymous visitors. Movies now
+// come from the real movies-page source (fetchCuratedMovies) instead — see
+// HomeContent.tsx.
 
 export interface PublicContentItem {
   id: string;
@@ -28,8 +30,6 @@ export async function fetchPublicFeed(limit = 40): Promise<PublicContentItem[]> 
   return (json.data || []) as PublicContentItem[];
 }
 
-export function splitMoviesAndReels(items: PublicContentItem[]) {
-  const reels = items.filter((i) => isReel(i) && i.content_type !== 'audio');
-  const movies = items.filter((i) => !isReel(i) && i.content_type !== 'audio');
-  return { movies, reels };
+export function filterReels(items: PublicContentItem[]) {
+  return items.filter((i) => isReel(i) && i.content_type !== 'audio');
 }

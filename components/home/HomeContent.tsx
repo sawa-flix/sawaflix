@@ -4,18 +4,26 @@ import { useEffect, useMemo, useState } from 'react';
 import CategoryFilterBar from './CategoryFilterBar';
 import MoviesShowcase from './MoviesShowcase';
 import TrendingReels from './TrendingReels';
-import { fetchPublicFeed, splitMoviesAndReels, PublicContentItem, PublicFeedStatus } from './publicFeed';
+import { fetchCuratedMovies } from '@/components/Movie/movieApi';
+import type { Movie } from '@/components/Movie';
+import { fetchPublicFeed, filterReels, PublicContentItem, PublicFeedStatus } from './publicFeed';
 
 export default function HomeContent() {
   const [status, setStatus] = useState<PublicFeedStatus>('loading');
-  const [items, setItems] = useState<PublicContentItem[]>([]);
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [reels, setReels] = useState<PublicContentItem[]>([]);
   const [activeCategory, setActiveCategory] = useState('All');
+  const [search, setSearch] = useState('');
 
   const load = () => {
     setStatus('loading');
-    fetchPublicFeed(60)
-      .then((data) => {
-        setItems(data);
+    Promise.all([
+      fetchCuratedMovies().catch(() => [] as Movie[]),
+      fetchPublicFeed(40).then(filterReels).catch(() => [] as PublicContentItem[]),
+    ])
+      .then(([movieData, reelData]) => {
+        setMovies(movieData);
+        setReels(reelData);
         setStatus('ready');
       })
       .catch(() => setStatus('error'));
@@ -25,26 +33,41 @@ export default function HomeContent() {
 
   const categories = useMemo(() => {
     const set = new Set<string>();
-    for (const item of items) {
-      if (item.category) set.add(item.category.charAt(0).toUpperCase() + item.category.slice(1));
+    for (const movie of movies) {
+      for (const genre of movie.genres || []) set.add(genre);
     }
-    return Array.from(set).sort();
-  }, [items]);
+    return Array.from(set).sort().slice(0, 10);
+  }, [movies]);
 
-  const filteredItems = useMemo(() => {
-    if (activeCategory === 'All') return items;
-    return items.filter((i) => (i.category || '').toLowerCase() === activeCategory.toLowerCase());
-  }, [items, activeCategory]);
+  const filteredMovies = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return movies.filter((m) => {
+      const matchesCategory = activeCategory === 'All' || (m.genres || []).some((g) => g.toLowerCase() === activeCategory.toLowerCase());
+      const matchesSearch = !q || m.title.toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+  }, [movies, activeCategory, search]);
 
-  const { movies, reels } = splitMoviesAndReels(filteredItems);
+  const filteredReels = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return reels.filter((r) => {
+      const matchesCategory = activeCategory === 'All' || (r.category || '').toLowerCase() === activeCategory.toLowerCase();
+      const matchesSearch = !q || r.title.toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+  }, [reels, activeCategory, search]);
 
   return (
     <>
-      {categories.length > 0 && (
-        <CategoryFilterBar categories={categories} active={activeCategory} onChange={setActiveCategory} />
-      )}
-      <MoviesShowcase movies={movies} status={status} onRetry={load} />
-      <TrendingReels reels={reels} status={status} onRetry={load} />
+      <CategoryFilterBar
+        categories={categories}
+        active={activeCategory}
+        onChange={setActiveCategory}
+        search={search}
+        onSearchChange={setSearch}
+      />
+      <MoviesShowcase movies={filteredMovies} status={status} onRetry={load} />
+      <TrendingReels reels={filteredReels} status={status} onRetry={load} />
     </>
   );
 }
