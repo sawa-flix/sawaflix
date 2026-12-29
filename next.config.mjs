@@ -98,6 +98,16 @@ const nextConfig = {
         hostname: 'res.cloudinary.com',
       },
       {
+        // sawaflix-admin-backend's stream-proxy endpoint, which serves posters/video
+        // (e.g. /api/admin/upload/stream/<id>/poster.jpg). Production domain; localhost
+        // is added separately below, only in development.
+        protocol: 'https',
+        hostname: 'adminapi.sawaflix.com',
+      },
+      ...(process.env.NODE_ENV !== 'production'
+        ? [{ protocol: 'http', hostname: 'localhost', port: '3001' }]
+        : []),
+      {
         protocol: 'https',
         hostname: 'api.dicebear.com',
       },

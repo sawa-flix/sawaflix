@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Lock, Play, RefreshCw, Volume2, VolumeX, X } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import AuthModal from '@/components/Dashboard/AuthModal';
-import { fetchPublicFeed, splitMoviesAndReels, PublicContentItem, PublicFeedStatus } from './publicFeed';
+import { PublicContentItem, PublicFeedStatus } from './publicFeed';
 
 const FREE_REEL_LIMIT = 3;
 const WATCHED_STORAGE_KEY = 'sawaflix_guest_reels_watched';
@@ -145,25 +145,18 @@ function ReelPlayerModal({ item, onClose }: { item: PublicContentItem; onClose: 
   );
 }
 
-export default function TrendingReels() {
-  const [status, setStatus] = useState<PublicFeedStatus>('loading');
-  const [reels, setReels] = useState<PublicContentItem[]>([]);
+interface TrendingReelsProps {
+  reels: PublicContentItem[];
+  status: PublicFeedStatus;
+  onRetry: () => void;
+}
+
+export default function TrendingReels({ reels, status, onRetry }: TrendingReelsProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [watched, setWatched] = useState<string[]>([]);
   const [playing, setPlaying] = useState<PublicContentItem | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
 
-  const load = () => {
-    setStatus('loading');
-    fetchPublicFeed(40)
-      .then((items) => {
-        setReels(splitMoviesAndReels(items).reels.slice(0, 10));
-        setStatus('ready');
-      })
-      .catch(() => setStatus('error'));
-  };
-
-  useEffect(load, []);
   useEffect(() => setWatched(readWatched()), []);
 
   useEffect(() => {
@@ -220,7 +213,7 @@ export default function TrendingReels() {
             <p className="text-sm text-[var(--muted-foreground)]">Couldn&apos;t load reels right now.</p>
             <button
               type="button"
-              onClick={load}
+              onClick={onRetry}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
             >
               <RefreshCw size={12} /> Retry
@@ -228,7 +221,7 @@ export default function TrendingReels() {
           </div>
         ) : status === 'ready' && reels.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border)] py-12 text-center text-sm text-[var(--muted-foreground)]">
-            New reels are dropping soon — check back shortly.
+            Nothing here yet for this category — try another filter.
           </div>
         ) : (
           <div className="flex gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -236,7 +229,7 @@ export default function TrendingReels() {
               ? Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="aspect-9/16 w-[140px] shrink-0 animate-pulse rounded-2xl bg-[var(--surface)] sm:w-[170px]" />
                 ))
-              : reels.map((r, i) => {
+              : reels.map((r) => {
                   const alreadyCounted = watched.includes(r.id);
                   const locked = !signedIn && !alreadyCounted && watched.length >= FREE_REEL_LIMIT;
                   return <ReelCard key={r.id} item={r} locked={locked} onOpen={() => handleOpen(r)} />;

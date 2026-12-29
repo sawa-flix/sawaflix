@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download } from 'lucide-react';
 import Image from 'next/image';
+import { createClient } from '@/utils/supabase/client';
 
 // Define the BeforeInstallPromptEvent type
 interface BeforeInstallPromptEvent extends Event {
@@ -32,6 +33,24 @@ export default function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  // Only ever show this to people who've actually signed in — a guest
+  // landing on the homepage has no reason to be asked to install yet.
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) setSignedIn(Boolean(data.user));
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setSignedIn(Boolean(session?.user));
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     // Check if app is already installed (running in standalone mode, or
@@ -123,7 +142,7 @@ export default function PWAInstallPrompt() {
   };
 
   // Don't render anything if the app is already installed
-  if (isInstalled) return null;
+  if (isInstalled || !signedIn) return null;
 
   return (
     <AnimatePresence>
@@ -133,50 +152,36 @@ export default function PWAInstallPrompt() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 50, scale: 0.95 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="fixed bottom-5 right-5 z-[9999] w-[340px] max-w-[calc(100vw-2rem)] rounded-md bg-[color:var(--surface-elevated)]/98 border border-[color:var(--border)] shadow-2xl p-5 flex flex-col gap-4 overflow-hidden backdrop-blur-xl"
+          className="fixed bottom-5 right-5 z-[9999] flex w-[248px] max-w-[calc(100vw-2rem)] items-center gap-3 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-elevated)]/98 p-3 shadow-2xl backdrop-blur-xl"
         >
-          <button 
-            onClick={handleDismiss}
-            className="absolute top-3.5 right-3.5 text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] transition-colors cursor-pointer"
-            aria-label="Dismiss"
-          >
-            <X size={16} />
-          </button>
-          
-          <div className="flex items-center gap-3.5 pr-5">
-            <div className="w-12 h-12 rounded-md bg-[color:var(--surface)] border border-[color:var(--border)] flex items-center justify-center shrink-0 shadow-md p-1.5 overflow-hidden">
-              <Image 
-                src="/logos_and_pwas/android-chrome-192x192.png" 
-                alt="SawaFlix App" 
-                width={192} 
-                height={192} 
-                className="h-full w-full object-contain" 
-                priority
-              />
-            </div>
-            <div className="flex flex-col">
-              <h3 className="text-[color:var(--foreground)] font-semibold text-[13px] tracking-tight">Install SawaFlix App</h3>
-              <p className="text-[color:var(--muted-foreground)] text-[11px] mt-0.5 leading-snug">Add to your home screen for smooth playback and offline culture.</p>
-            </div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] p-1.5 shadow-sm">
+            <Image
+              src="/logos_and_pwas/android-chrome-192x192.png"
+              alt="SawaFlix"
+              width={192}
+              height={192}
+              className="h-full w-full object-contain"
+              priority
+            />
           </div>
 
-          <div className="h-px bg-[color:var(--border)]" />
-          
-          <div className="flex gap-3 justify-end">
-            <button
-              onClick={handleDismiss}
-              className="px-5 py-2 bg-[color:var(--surface-hover)] hover:bg-[color:var(--border)] text-[color:var(--foreground-secondary)] hover:text-[color:var(--foreground)] font-medium text-xs rounded-md transition-all cursor-pointer active:scale-[0.97]"
-            >
-              Maybe Later
-            </button>
-            <button
-              onClick={handleInstallClick}
-              className="px-5 py-2 bg-[color:var(--foreground)] hover:bg-[color:var(--muted-foreground-strong)] text-[color:var(--background)] font-bold text-xs rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.97] shadow-sm"
-            >
-              <Download size={13} />
-              Install
-            </button>
-          </div>
+          <p className="flex-1 truncate text-xs font-semibold text-[color:var(--foreground)]">Install SawaFlix</p>
+
+          <button
+            onClick={handleInstallClick}
+            className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--foreground)] px-3 py-2 text-[11px] font-bold text-[color:var(--background)] shadow-sm transition-all hover:bg-[color:var(--muted-foreground-strong)] active:scale-[0.97]"
+          >
+            <Download size={12} />
+            Install
+          </button>
+
+          <button
+            onClick={handleDismiss}
+            className="absolute right-1.5 top-1.5 text-[color:var(--muted-foreground)] transition-colors hover:text-[color:var(--foreground)]"
+            aria-label="Dismiss"
+          >
+            <X size={13} />
+          </button>
         </motion.div>
       )}
     </AnimatePresence>

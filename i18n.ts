@@ -10,6 +10,9 @@ export default getRequestConfig(async ({ locale }) => {
   if (!locales.includes(locale as Locale)) notFound();
 
   return {
+    // next-intl v4 requires the resolved locale back in the config object —
+    // previously omitted here, which is what broke the typecheck/build.
+    locale,
     messages: (await import(`./messages/${locale}.json`)).default
   };
 });

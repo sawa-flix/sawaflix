@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { Film, Play, RefreshCw, ArrowRight } from 'lucide-react';
 import AuthModal from '@/components/Dashboard/AuthModal';
-import { fetchPublicFeed, splitMoviesAndReels, PublicContentItem, PublicFeedStatus } from './publicFeed';
+import { PublicContentItem, PublicFeedStatus } from './publicFeed';
 
 function MovieCard({ item, onSelect }: { item: PublicContentItem; onSelect: () => void }) {
   return (
@@ -52,25 +52,17 @@ function CardSkeleton() {
   );
 }
 
-export default function MoviesShowcase() {
-  const [status, setStatus] = useState<PublicFeedStatus>('loading');
-  const [movies, setMovies] = useState<PublicContentItem[]>([]);
+interface MoviesShowcaseProps {
+  movies: PublicContentItem[];
+  status: PublicFeedStatus;
+  onRetry: () => void;
+}
+
+export default function MoviesShowcase({ movies, status, onRetry }: MoviesShowcaseProps) {
   const [authOpen, setAuthOpen] = useState(false);
 
-  const load = () => {
-    setStatus('loading');
-    fetchPublicFeed(40)
-      .then((items) => {
-        setMovies(splitMoviesAndReels(items).movies.slice(0, 12));
-        setStatus('ready');
-      })
-      .catch(() => setStatus('error'));
-  };
-
-  useEffect(load, []);
-
   return (
-    <section className="bg-[var(--background)] px-5 py-14 sm:px-8 lg:px-12" style={{ colorScheme: 'inherit' }}>
+    <section className="bg-[var(--background)] px-5 py-14 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
@@ -91,7 +83,7 @@ export default function MoviesShowcase() {
             <p className="text-sm text-[var(--muted-foreground)]">Couldn&apos;t load movies right now.</p>
             <button
               type="button"
-              onClick={load}
+              onClick={onRetry}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
             >
               <RefreshCw size={12} /> Retry
@@ -99,7 +91,7 @@ export default function MoviesShowcase() {
           </div>
         ) : status === 'ready' && movies.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border)] py-12 text-center text-sm text-[var(--muted-foreground)]">
-            New movies are on the way — check back soon.
+            Nothing here yet for this category — try another filter.
           </div>
         ) : (
           <div className="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

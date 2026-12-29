@@ -13,10 +13,6 @@ type ThemeContextValue = {
 const THEME_STORAGE_KEY = "theme";
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-function getSystemTheme(): Theme {
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? "light" : "dark";
-}
-
 function readSavedTheme(): Theme | null {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
@@ -24,13 +20,6 @@ function readSavedTheme(): Theme | null {
   } catch {
     return null;
   }
-}
-
-function hasSupabaseAuthCookie(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.cookie
-    .split("; ")
-    .some((cookie) => /^sb-[^=]+-auth-token(?:\.\d+)?=/.test(cookie));
 }
 
 function applyTheme(nextTheme: Theme) {
@@ -49,10 +38,12 @@ function resolveInitialTheme(): Theme {
   const savedTheme = readSavedTheme();
   if (savedTheme) return savedTheme;
 
-  const hasAuth = hasSupabaseAuthCookie();
-  const nextTheme = hasAuth ? getSystemTheme() : "light";
-  applyTheme(nextTheme);
-  return nextTheme;
+  // Netflix-style default: dark everywhere (dashboard included) until the
+  // user explicitly picks light via the theme toggle — not gated on auth
+  // state or system preference, which previously left signed-in users on a
+  // light-mode OS looking at a light dashboard by default.
+  applyTheme("dark");
+  return "dark";
 }
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
