@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ListVideo, Play, Sparkles } from 'lucide-react';
+import { ListVideo, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CollectionSummary } from '@/services/collectionsService';
 import { DynamicText } from '@/components/common/DynamicText';
@@ -72,8 +72,9 @@ export function CollectionCard({ collection, size = 'default', fluid = false }: 
               {collection.theme}
             </span>
             {isNew && (
-              <span className="flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-[0_0_14px_rgba(229,9,20,0.6)]">
-                <Sparkles size={11} /> {t('common.new')}
+              <span className="flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                {t('common.new')}
               </span>
             )}
           </div>
