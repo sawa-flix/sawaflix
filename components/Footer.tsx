@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { Facebook, Twitter, Instagram, Youtube, Mail } from "lucide-react";
+import { useLocale } from "next-intl";
 import SawaflixLogo from "./SawaflixLogo";
+import { useLocaleSwitcher } from "@/hooks/useLocaleSwitcher";
 
 export default function Footer() {
+    const locale = useLocale();
+    const { setLocale } = useLocaleSwitcher();
+
     return (
-        <footer className="bg-[#05070a] border-t border-gray-800 text-gray-400 py-12">
+        <footer className="bg-[color:var(--background)] border-t border-[color:var(--border)] text-[color:var(--muted-foreground)] py-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
 
@@ -17,46 +22,46 @@ export default function Footer() {
                             Your premium destination for Sawa cultural heritage. preserving our stories for future generations.
                         </p>
                         <div className="flex gap-4">
-                            <a href="#" className="hover:text-red-500 transition-colors"><Facebook size={20} /></a>
-                            <a href="#" className="hover:text-red-500 transition-colors"><Twitter size={20} /></a>
-                            <a href="#" className="hover:text-red-500 transition-colors"><Instagram size={20} /></a>
-                            <a href="#" className="hover:text-red-500 transition-colors"><Youtube size={20} /></a>
+                            <a href="#" className="hover:text-[color:var(--primary)] transition-colors"><Facebook size={20} /></a>
+                            <a href="#" className="hover:text-[color:var(--primary)] transition-colors"><Twitter size={20} /></a>
+                            <a href="#" className="hover:text-[color:var(--primary)] transition-colors"><Instagram size={20} /></a>
+                            <a href="#" className="hover:text-[color:var(--primary)] transition-colors"><Youtube size={20} /></a>
                         </div>
                     </div>
 
                     {/* Links Column 1 */}
                     <div>
-                        <h3 className="text-white font-semibold mb-4">Platform</h3>
+                        <h3 className="text-[color:var(--foreground)] font-semibold mb-4">Platform</h3>
                         <ul className="space-y-2 text-sm">
-                            <li><Link href="/dashboard/movie" className="hover:text-white transition-colors">Movies</Link></li>
-                            <li><Link href="/dashboard/music" className="hover:text-white transition-colors">Music</Link></li>
-                            <li><Link href="/dashboard" className="hover:text-white transition-colors">Traditions</Link></li>
-                            <li><Link href="/dashboard/youtubevids" className="hover:text-white transition-colors">Events</Link></li>
-                            <li><Link href="/dashboard/sawasmart" className="hover:text-white transition-colors">SawaSmart AI</Link></li>
+                            <li><Link href="/watch/movie" className="hover:text-[color:var(--foreground)] transition-colors">Movies</Link></li>
+                            <li><Link href="/watch/music" className="hover:text-[color:var(--foreground)] transition-colors">Music</Link></li>
+                            <li><Link href="/watch" className="hover:text-[color:var(--foreground)] transition-colors">Traditions</Link></li>
+                            <li><Link href="/watch/youtubevids" className="hover:text-[color:var(--foreground)] transition-colors">Events</Link></li>
+                            <li><Link href="/watch/sawasmart" className="hover:text-[color:var(--foreground)] transition-colors">SawaSmart AI</Link></li>
                         </ul>
                     </div>
 
                     {/* Links Column 2 */}
                     <div>
-                        <h3 className="text-white font-semibold mb-4">Company</h3>
+                        <h3 className="text-[color:var(--foreground)] font-semibold mb-4">Company</h3>
                         <ul className="space-y-2 text-sm">
-                            <li><Link href="#" className="hover:text-white transition-colors">About Us</Link></li>
-                            <li><Link href="#" className="hover:text-white transition-colors">Careers</Link></li>
-                            <li><Link href="#" className="hover:text-white transition-colors">Press</Link></li>
-                            <li><Link href="#" className="hover:text-white transition-colors">Contact</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">About Us</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">Careers</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">Press</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">Contact</Link></li>
                         </ul>
                     </div>
 
                     {/* Newsletter Column */}
                     <div>
-                        <h3 className="text-white font-semibold mb-4">Support</h3>
+                        <h3 className="text-[color:var(--foreground)] font-semibold mb-4">Support</h3>
                         <ul className="space-y-2 text-sm">
-                            <li><Link href="#" className="hover:text-white transition-colors">Help Center</Link></li>
-                            <li><Link href="#" className="hover:text-white transition-colors">Terms of Service</Link></li>
-                            <li><Link href="#" className="hover:text-white transition-colors">Privacy Policy</Link></li>
-                            <li><Link href="#" className="hover:text-white transition-colors">Cookie Preferences</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">Help Center</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">Terms of Service</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">Privacy Policy</Link></li>
+                            <li><Link href="#" className="hover:text-[color:var(--foreground)] transition-colors">Cookie Preferences</Link></li>
                         </ul>
-                        <div className="mt-4 flex items-center gap-2 p-2 bg-gray-900 rounded-lg border border-gray-800">
+                        <div className="mt-4 flex items-center gap-2 p-2 bg-[color:var(--surface)] rounded-lg border border-[color:var(--border)]">
                             <Mail size={16} />
                             <span className="text-xs">contact@sawaflix.com</span>
                         </div>
@@ -64,11 +69,23 @@ export default function Footer() {
 
                 </div>
 
-                <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
+                <div className="border-t border-[color:var(--border)] pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
                     <p>&copy; {new Date().getFullYear()} SawaFlix. All rights reserved.</p>
                     <div className="flex gap-4 mt-4 md:mt-0">
-                        <span>English</span>
-                        <span>Français</span>
+                        <button
+                            type="button"
+                            onClick={() => setLocale('en')}
+                            className={locale === 'en' ? 'text-[color:var(--foreground)] font-semibold' : 'hover:text-[color:var(--foreground)] transition-colors'}
+                        >
+                            English
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setLocale('fr')}
+                            className={locale === 'fr' ? 'text-[color:var(--foreground)] font-semibold' : 'hover:text-[color:var(--foreground)] transition-colors'}
+                        >
+                            Français
+                        </button>
                     </div>
                 </div>
             </div>

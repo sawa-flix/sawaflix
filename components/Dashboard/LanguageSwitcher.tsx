@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useTranslations } from '../../lib/i18n/TranslationProvider';
+import { useLocale } from 'next-intl';
+import { useLocaleSwitcher } from '../../hooks/useLocaleSwitcher';
 import { Globe } from 'lucide-react';
 
 export const LanguageSwitcher = () => {
-  const { locale, setLocale } = useTranslations();
+  const locale = useLocale();
+  const { setLocale } = useLocaleSwitcher();
   const [isOpen, setIsOpen] = useState(false);
 
   const languages = [

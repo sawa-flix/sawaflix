@@ -33,20 +33,20 @@ const KNOWLEDGE_TOPICS: { keywords: string[]; title: string; answer: string; con
   {
     keywords: ['music', 'song', 'songs', 'listen', 'audio', 'makossa', 'bikutsi', 'assiko'],
     title: 'SawaFlix Music Streaming',
-    answer: "**SawaFlix Music**\n\nExplore our curated catalog of Cameroonian and African sounds including Makossa, Bikutsi, Assiko, Hip-hop, and Gospel.\n\n- **Where to listen:** Open the Music section (`/dashboard/musicpage`).\n- **Persistent Player:** Seamless background playback across all pages.",
-    contextSummary: "Curated Cameroonian music (Makossa, Bikutsi, Assiko, Hip-hop) available at /dashboard/musicpage with persistent audio player."
+    answer: "**SawaFlix Music**\n\nExplore our curated catalog of Cameroonian and African sounds including Makossa, Bikutsi, Assiko, Hip-hop, and Gospel.\n\n- **Where to listen:** Open the Music section (`/watch/musicpage`).\n- **Persistent Player:** Seamless background playback across all pages.",
+    contextSummary: "Curated Cameroonian music (Makossa, Bikutsi, Assiko, Hip-hop) available at /watch/musicpage with persistent audio player."
   },
   {
     keywords: ['reel', 'reels', 'short', 'shorts', 'vertical'],
     title: 'SawaFlix Interactive Reels',
-    answer: "**SawaFlix Reels**\n\nInteractive vertical short-video feed showcasing African humor, dance, music teasers, and cultural highlights.\n\n- **Where to watch:** Navigate to Reels (`/dashboard/reels`).\n- **Interactions:** Like, share, comment, and follow creators directly.",
-    contextSummary: "Vertical short-form feed at /dashboard/reels with live liking, commenting, sharing, and creator following."
+    answer: "**SawaFlix Reels**\n\nInteractive vertical short-video feed showcasing African humor, dance, music teasers, and cultural highlights.\n\n- **Where to watch:** Navigate to Reels (`/watch/reels`).\n- **Interactions:** Like, share, comment, and follow creators directly.",
+    contextSummary: "Vertical short-form feed at /watch/reels with live liking, commenting, sharing, and creator following."
   },
   {
     keywords: ['tv', 'livetv', 'channel', 'station', 'live tv', 'crtv', 'canal 2', 'equinoxe', 'my media prime'],
     title: 'Cameroon Live TV',
-    answer: "**Cameroon Live TV**\n\nStream 15 official national and regional Cameroonian television stations in high definition.\n\n- **Channels:** CRTV, CRTV News, Canal 2 International, Equinoxe TV, My Media Prime, STV, Vision 4, Balafon TV, and more.\n- **Where to watch:** Visit Live TV (`/dashboard/livetv`).",
-    contextSummary: "Live streams of 15 authentic Cameroonian broadcasters (CRTV News, Canal 2, Equinoxe, My Media Prime, Balafon, STV, Vision 4) at /dashboard/livetv."
+    answer: "**Cameroon Live TV**\n\nStream 15 official national and regional Cameroonian television stations in high definition.\n\n- **Channels:** CRTV, CRTV News, Canal 2 International, Equinoxe TV, My Media Prime, STV, Vision 4, Balafon TV, and more.\n- **Where to watch:** Visit Live TV (`/watch/livetv`).",
+    contextSummary: "Live streams of 15 authentic Cameroonian broadcasters (CRTV News, Canal 2, Equinoxe, My Media Prime, Balafon, STV, Vision 4) at /watch/livetv."
   }
 ];
 
@@ -94,10 +94,10 @@ Core Identity & Knowledge:
    - Promotes Cameroonian traditions (Ngondo festival, coastal Sawa heritage), languages, cinema, and music (Makossa, Bikutsi, Assiko).
 
 4. Platform Sections:
-   - Movies: /dashboard/movie
-   - Music: /dashboard/musicpage
-   - Live TV: /dashboard/livetv (15 authentic Cameroonian broadcasters: CRTV, Canal 2, Equinoxe, My Media Prime, STV, Vision 4, etc.)
-   - Reels: /dashboard/reels
+   - Movies: /watch/movie
+   - Music: /watch/musicpage
+   - Live TV: /watch/livetv (15 authentic Cameroonian broadcasters: CRTV, Canal 2, Equinoxe, My Media Prime, STV, Vision 4, etc.)
+   - Reels: /watch/reels
    - Creator Studio: /creator-dashboard
 
 Tone & Style Rules:

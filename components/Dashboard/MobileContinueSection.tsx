@@ -95,7 +95,7 @@ export default function MobileContinueSection() {
           return (
             <Link
               key={`movie-${entry.movieId}`}
-              href={`/dashboard/movie/${encodeURIComponent(entry.movieId)}`}
+              href={`/watch/movie/${encodeURIComponent(entry.movieId)}`}
               scroll={false}
               className="group relative flex min-h-[104px] w-[min(82vw,280px)] shrink-0 snap-start items-center gap-3 overflow-hidden rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] p-3 shadow-sm transition active:scale-[0.99]"
             >

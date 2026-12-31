@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslations } from '@/lib/i18n/TranslationProvider';
+import { useLocale } from 'next-intl';
+import { useLocaleSwitcher } from '@/hooks/useLocaleSwitcher';
 import { X, Languages } from 'lucide-react';
 
 export function LanguageDetectionBanner() {
-  const { locale, setLocale } = useTranslations();
+  const locale = useLocale();
+  const { setLocale } = useLocaleSwitcher();
   const [showBanner, setShowBanner] = useState(false);
   const [suggestedLocale, setSuggestedLocale] = useState<'en' | 'fr' | null>(null);
 

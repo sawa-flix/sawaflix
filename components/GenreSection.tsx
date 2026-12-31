@@ -61,7 +61,7 @@ export default function GenreSection() {
 
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {genres.map((genre, index) => (
-            <Link href="/dashboard/music" key={genre.id} className="block">
+            <Link href="/watch/music" key={genre.id} className="block">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -102,7 +102,7 @@ export default function GenreSection() {
             className="relative group cursor-pointer overflow-hidden rounded-xl h-40 bg-red-600 flex items-center justify-center"
           >
             <Link
-              href="/dashboard/music"
+              href="/watch/music"
               className="w-full h-full flex items-center justify-center"
             >
               <h3 className="font-bold text-lg text-white">Explore More</h3>

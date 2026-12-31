@@ -26,7 +26,7 @@ import { createClient } from '../../utils/supabase/client';
 import { usePathname } from 'next/navigation';
 import { useAuthSession } from '../../hooks/useAuthSession';
 import { useAuthModal } from '../../contexts/AuthModalContext';
-import { useTranslations } from '../../lib/i18n/TranslationProvider';
+import { useTranslations } from 'next-intl';
 
 // Define a type for the user profile data from your 'users' table
 type UserProfileData = {
@@ -49,7 +49,7 @@ export default function LeftSidebar({
   const pathname = usePathname();
   const { isAuthenticated } = useAuthSession();
   const { openAuthModal } = useAuthModal();
-  const { t } = useTranslations();
+  const t = useTranslations();
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(propProfile || null);
   const [verificationStatus, setVerificationStatus] = useState<string>(propStatus || 'none');
   const [userRole, setUserRole] = useState<string | null>(propUserRole || null);
@@ -117,18 +117,18 @@ export default function LeftSidebar({
   }, [propStatus, propProfile]);
 
   const topItems = [
-    { name: t('nav.home'), icon: Home, id: 'feed', route: '/dashboard', badge: null },
-    { name: t('nav.reels'), icon: Clapperboard, imageUrl: '/logos_and_pwas/loaderLogo.png', id: 'reels', route: '/dashboard/reels', badge: null },
+    { name: t('nav.home'), icon: Home, id: 'feed', route: '/watch', badge: null },
+    { name: t('nav.reels'), icon: Clapperboard, imageUrl: '/logos_and_pwas/loaderLogo.png', id: 'reels', route: '/watch/reels', badge: null },
   ];
 
   const exploreItems = [
-    { name: t('nav.movies'), icon: Film, id: 'movies', route: '/dashboard/movie', badge: null, requiresAuth: true },
-    { name: t('nav.music'), icon: Music, id: 'music', route: '/dashboard/musicpage', badge: 'New', requiresAuth: true },
-    { name: t('nav.livetv'), icon: Tv, id: 'livetv', route: '/dashboard/livetv', badge: 'Live', requiresAuth: true },
-    { name: t('nav.series'), icon: MonitorPlay, id: 'series', route: '/dashboard/series', badge: null, requiresAuth: true },
-    { name: t('nav.education'), icon: BookOpen, id: 'education', route: '/dashboard/education', badge: null, requiresAuth: true },
-    { name: t('nav.artists'), icon: User, id: 'artists', route: '/dashboard/artists', badge: null, requiresAuth: true },
-    { name: t('nav.blogs'), icon: FileText, id: 'blogs', route: '/dashboard/blogs', badge: null, requiresAuth: true },
+    { name: t('nav.movies'), icon: Film, id: 'movies', route: '/watch/movie', badge: null, requiresAuth: true },
+    { name: t('nav.music'), icon: Music, id: 'music', route: '/watch/musicpage', badge: 'New', requiresAuth: true },
+    { name: t('nav.livetv'), icon: Tv, id: 'livetv', route: '/watch/livetv', badge: 'Live', requiresAuth: true },
+    { name: t('nav.series'), icon: MonitorPlay, id: 'series', route: '/watch/series', badge: null, requiresAuth: true },
+    { name: t('nav.education'), icon: BookOpen, id: 'education', route: '/watch/education', badge: null, requiresAuth: true },
+    { name: t('nav.artists'), icon: User, id: 'artists', route: '/watch/artists', badge: null, requiresAuth: true },
+    { name: t('nav.blogs'), icon: FileText, id: 'blogs', route: '/watch/blogs', badge: null, requiresAuth: true },
   ];
 
   const youItems: any[] = [
@@ -137,14 +137,14 @@ export default function LeftSidebar({
       icon: userProfile?.profile_image_url ? null : User,
       imageUrl: userProfile?.profile_image_url,
       id: 'profile',
-      route: '/dashboard/profile',
+      route: '/watch/profile',
       badge: null,
       requiresAuth: true,
     },
-    { name: t('nav.favorites'), icon: Heart, id: 'favorites', route: '/dashboard/favorites', badge: null, requiresAuth: true },
-    { name: t('nav.downloads'), icon: Download, id: 'downloads', route: '/dashboard/downloads', badge: null, requiresAuth: true },
-    { name: 'Wallet', icon: Wallet, id: 'wallet', route: '/dashboard/wallet', badge: null, requiresAuth: true },
-    { name: 'Sawai', icon: null, imageUrl: '/logos_and_pwas/loaderLogo.png', id: 'sawai', route: '/dashboard/sawai', badge: null, requiresAuth: true },
+    { name: t('nav.favorites'), icon: Heart, id: 'favorites', route: '/watch/favorites', badge: null, requiresAuth: true },
+    { name: t('nav.downloads'), icon: Download, id: 'downloads', route: '/watch/downloads', badge: null, requiresAuth: true },
+    { name: 'Wallet', icon: Wallet, id: 'wallet', route: '/watch/wallet', badge: null, requiresAuth: true },
+    { name: 'Sawai', icon: null, imageUrl: '/logos_and_pwas/loaderLogo.png', id: 'sawai', route: '/watch/sawai', badge: null, requiresAuth: true },
   ];
 
   const creatorItems = [
@@ -163,10 +163,10 @@ export default function LeftSidebar({
     const Icon = item.icon;
     let isActive = false;
     
-    if (item.route === '/dashboard') {
-      isActive = pathname === '/dashboard';
+    if (item.route === '/watch') {
+      isActive = pathname === '/watch';
     } else if (item.name === 'Music') {
-      isActive = pathname?.toLowerCase().includes('/dashboard/music') || pathname?.toLowerCase().includes('/dashboard/artist');
+      isActive = pathname?.toLowerCase().includes('/watch/music') || pathname?.toLowerCase().includes('/watch/artist');
     } else {
       isActive = pathname?.toLowerCase().startsWith(item.route.toLowerCase());
     }
@@ -233,7 +233,7 @@ export default function LeftSidebar({
 
         {/* You Section */}
         <div className="space-y-1 mb-6">
-          <Link href="/dashboard/profile" onClick={() => onNavigate?.()} className="group flex items-center px-3 py-2 hover:bg-[color:var(--surface)]/10 rounded-lg cursor-pointer w-fit mb-2">
+          <Link href="/watch/profile" onClick={() => onNavigate?.()} className="group flex items-center px-3 py-2 hover:bg-[color:var(--surface)]/10 rounded-lg cursor-pointer w-fit mb-2">
             <span className="text-[13px] font-black uppercase tracking-[0.1em] text-[color:var(--muted-foreground)] group-hover:text-[color:var(--foreground)] transition-colors">You</span>
             <ChevronRight size={14} className="ml-1 text-[color:var(--muted-foreground)] group-hover:text-[color:var(--foreground)] group-hover:translate-x-0.5 transition-all" />
           </Link>

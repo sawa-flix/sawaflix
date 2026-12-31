@@ -2,7 +2,7 @@
  * Utility to get localized content from multi-language Sanity fields
  */
 
-type Locale = 'en' | 'fr';
+export type Locale = 'en' | 'fr';
 
 interface LocalizedField {
   en?: string;
@@ -43,4 +43,16 @@ export function hasLocalizedContent(field: LocalizedField | string | null | unde
   if (typeof field === 'string') return !!field;
   if (!field) return false;
   return !!field[locale];
+}
+
+/**
+ * True when getLocalizedField() had to fall back to English for this
+ * field/locale (no author-provided translation exists) — a signal that the
+ * resolved text is a good candidate for the DeepL-backed DynamicText
+ * component instead of being rendered as plain, untranslated English.
+ */
+export function needsDynamicTranslation(field: LocalizedField | string | null | undefined, locale: Locale): boolean {
+  if (locale === 'en' || !field) return false;
+  if (typeof field === 'string') return true;
+  return !field[locale];
 }

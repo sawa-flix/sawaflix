@@ -118,7 +118,7 @@ export function ProfileHero({
                   </button>
                 ) : (
                   <Link
-                    href="/dashboard/edit-profile"
+                    href="/watch/edit-profile"
                     className="flex items-center gap-1.5 rounded-lg sm:rounded-xl bg-white hover:bg-zinc-100 px-4 py-2 text-xs font-bold text-[#0E121A] transition-all shadow-md active:scale-95 cursor-pointer"
                   >
                     <Pencil size={13} />

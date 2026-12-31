@@ -173,7 +173,7 @@ export function ReelActions({
     const pageUrl =
       typeof window !== "undefined"
         ? window.location.href
-        : `https://www.sawaflix.com/dashboard/reels?id=${video.id}`;
+        : `https://www.sawaflix.com/watch/reels?id=${video.id}`;
     const shareTitle = `${video.title || "Watch this on SawaFlix"} | SawaFlix`;
     const shareText = `🎬 ${video.title || "Check this out"}\n\nWatch it on SawaFlix — Africa's home for culture & entertainment 🇨🇲\n\n${pageUrl}\n\n#SawaFlix #CameroonCulture`;
 

@@ -5,6 +5,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Send, Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Pause, ChevronUp, Maximize, Minimize, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslations } from 'next-intl';
 import { createClient } from '../utils/supabase/client';
 import { useRouter } from 'next/navigation';
 
@@ -49,6 +50,7 @@ interface Comment {
 }
 
 export default function ReelsFeed({ videos, initialVideoId }: ReelsFeedProps) {
+  const t = useTranslations();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const router = useRouter();
 
@@ -87,7 +89,7 @@ export default function ReelsFeed({ videos, initialVideoId }: ReelsFeedProps) {
   const requireAuth = (actionType: string, videoId: string) => {
     if (!isAuthenticated) {
       localStorage.setItem('sawaflix_pending_action', JSON.stringify({ type: actionType, videoId }));
-      router.push('/dashboard?redirectedFrom=' + encodeURIComponent(window.location.pathname));
+      router.push('/watch?redirectedFrom=' + encodeURIComponent(window.location.pathname));
       return false;
     }
     return true;
@@ -522,7 +524,7 @@ export default function ReelsFeed({ videos, initialVideoId }: ReelsFeedProps) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-white text-center">
-          <p className="text-xl mb-4">No videos yet</p>
+          <p className="text-xl mb-4">{t('common.noVideosYet')}</p>
           <p className="text-gray-400">Upload the first video to get started!</p>
         </div>
       </div>
@@ -668,7 +670,7 @@ export default function ReelsFeed({ videos, initialVideoId }: ReelsFeedProps) {
                         <div className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center group-hover:bg-white/20 transition-all border border-white/5">
                           <Share2 size={20} />
                         </div>
-                        <span className="text-[9px] font-bold leading-none mt-0.5 text-white/80">Share</span>
+                        <span className="text-[9px] font-bold leading-none mt-0.5 text-white/80">{t('common.share')}</span>
                       </button>
 
                       <button
@@ -721,7 +723,7 @@ export default function ReelsFeed({ videos, initialVideoId }: ReelsFeedProps) {
           <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center">
             <Play size={18} fill="white" className="ml-0.5" />
           </div>
-          <span className="text-white font-black tracking-tighter text-xl uppercase">Reels</span>
+          <span className="text-white font-black tracking-tighter text-xl uppercase">{t('tabs.reels')}</span>
         </div>
 
         {/* Loading Overlay */}
@@ -736,7 +738,7 @@ export default function ReelsFeed({ videos, initialVideoId }: ReelsFeedProps) {
               <div className="text-center">
                 <Loader2 size={40} className="text-red-500 animate-spin mx-auto mb-4" />
                 <p className="text-white font-bold text-sm tracking-widest uppercase">Buffering Magic...</p>
-                <p className="text-gray-300 text-xs mt-2 italic">Preparing your next vibe</p>
+                <p className="text-gray-300 text-xs mt-2 italic">{t('common.preparingNextVibe')}</p>
               </div>
             </motion.div>
           )}
@@ -817,7 +819,7 @@ export default function ReelsFeed({ videos, initialVideoId }: ReelsFeedProps) {
                           <Heart size={14} />
                           <span className="text-xs">{comment.likes}</span>
                         </button>
-                        <button className="text-gray-500 hover:text-white text-xs font-medium">Reply</button>
+                        <button className="text-gray-500 hover:text-white text-xs font-medium">{t('common.reply')}</button>
                       </div>
                     </div>
                   </div>

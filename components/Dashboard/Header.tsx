@@ -49,7 +49,7 @@ import { useReelsMuteStore } from '@/store/reelsMuteStore';
 import { useSawaiStore } from '@/store/sawaiStore';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { useTranslations } from '../../lib/i18n/TranslationProvider';
+import { useTranslations } from 'next-intl';
 
 const youtubeApi = new YouTubeApiService();
 
@@ -69,7 +69,7 @@ const Header = ({
   sidebarOpen: boolean;
   toggleSidebar: () => void;
   hideSearch?: boolean;
-  /** Suppresses the global search UI only — unlike hideSearch, doesn't switch notifications to admin context. Used on /dashboard/reels, which renders its own search (ReelsSearchBar) in this same slot instead. */
+  /** Suppresses the global search UI only — unlike hideSearch, doesn't switch notifications to admin context. Used on /watch/reels, which renders its own search (ReelsSearchBar) in this same slot instead. */
   searchDisabled?: boolean;
   /** Renders Reels' own search bar (via the shared store) in the slot the global search normally occupies. */
   isReelsRoute?: boolean;
@@ -87,7 +87,7 @@ const Header = ({
   const [isSearching, setIsSearching] = useState(false);
   const { isMuted, toggleMute } = useReelsMuteStore();
   const { toggleSawai } = useSawaiStore();
-  const { t } = useTranslations();
+  const t = useTranslations();
 
   // Notifications logic
   const adminNotificationContext = useAdminNotifications();
@@ -109,7 +109,7 @@ const Header = ({
 
   const router = useRouter();
   const pathname = usePathname();
-  const isMovieRoute = pathname?.startsWith('/dashboard/movie') ?? false;
+  const isMovieRoute = pathname?.startsWith('/watch/movie') ?? false;
 
   useEffect(() => {
     if (!currentUser) {
@@ -225,7 +225,7 @@ const Header = ({
     e.preventDefault();
     if (searchValue.trim()) {
       const query = encodeURIComponent(searchValue.trim());
-      router.push(isMovieRoute ? `/dashboard/movie?q=${query}` : `/dashboard?q=${query}`);
+      router.push(isMovieRoute ? `/watch/movie?q=${query}` : `/watch?q=${query}`);
       setShowMobileSearchBar(false);
       setIsSearchFocused(false);
     }
@@ -299,7 +299,7 @@ const Header = ({
             )}
 
             <div className="flex items-center space-x-2 group">
-              <Link href="/dashboard" className="flex items-center gap-2">
+              <Link href="/watch" className="flex items-center gap-2">
                 <SawaflixLogo />
               </Link>
             </div>
@@ -397,12 +397,12 @@ const Header = ({
                   }}
                   isSubscribed={isSubscribed}
                   onUnsubscribe={unsubscribe}
-                  viewAllHref={hideSearch ? undefined : "/dashboard/notification"}
+                  viewAllHref={hideSearch ? undefined : "/watch/notification"}
                 />
               )}
             </div>
 
-            <Link href="/dashboard/settings" className="hidden sm:block p-2.5 rounded-xl text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-all cursor-pointer">
+            <Link href="/watch/settings" className="hidden sm:block p-2.5 rounded-xl text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-all cursor-pointer">
               <Settings size={18} />
             </Link>
 
@@ -442,7 +442,7 @@ const Header = ({
                   
                   <div className="space-y-0.5">
                     <Link
-                      href="/dashboard/edit-profile"
+                      href="/watch/edit-profile"
                       onClick={() => setShowProfileMenu(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-colors group"
                     >
@@ -456,7 +456,7 @@ const Header = ({
                     </Link>
 
                     <Link
-                      href="/dashboard/favorites"
+                      href="/watch/favorites"
                       onClick={() => setShowProfileMenu(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-colors group"
                     >
@@ -470,7 +470,7 @@ const Header = ({
                     </Link>
 
                     <Link
-                      href="/dashboard/blogs"
+                      href="/watch/blogs"
                       onClick={() => setShowProfileMenu(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-colors group"
                     >
@@ -503,7 +503,7 @@ const Header = ({
                     <div className="my-1.5 border-t border-[color:var(--border)]" />
 
                     <Link
-                      href="/dashboard/settings"
+                      href="/watch/settings"
                       onClick={() => setShowProfileMenu(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-colors group"
                     >
@@ -517,7 +517,7 @@ const Header = ({
                     </Link>
 
                     <Link
-                      href="/dashboard/support"
+                      href="/watch/support"
                       onClick={() => setShowProfileMenu(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface)]/10 transition-colors group"
                     >
@@ -682,7 +682,7 @@ const Header = ({
                                 onClick={() => {
                                   setIsSearchFocused(false);
                                   setSearchValue('');
-                                  router.push(`/dashboard/blogs/${story.slug?.current}`);
+                                  router.push(`/watch/blogs/${story.slug?.current}`);
                                 }}
                                 className="flex items-center gap-3 w-full px-4 py-2 hover:bg-[color:var(--surface)]/10 transition-colors text-left group"
                               >
@@ -724,8 +724,8 @@ const Header = ({
                                       results: searchResults.videos.map((v: any) => mapYoutubeItem(v)),
                                     });
                                     setSearchValue('');
-                                    if (pathname !== '/dashboard') {
-                                      router.push(`/dashboard?q=${encodeURIComponent(searchValue)}`);
+                                    if (pathname !== '/watch') {
+                                      router.push(`/watch?q=${encodeURIComponent(searchValue)}`);
                                     }
                                   }}
                                   className="flex items-center gap-3 w-full px-4 py-2 hover:bg-[color:var(--surface)]/10 transition-colors text-left group"
@@ -755,7 +755,7 @@ const Header = ({
                                   onClick={() => {
                                     setIsSearchFocused(false);
                                     setSearchValue('');
-                                    router.push(`/dashboard/movie?q=${encodeURIComponent(movie.title)}`);
+                                    router.push(`/watch/movie?q=${encodeURIComponent(movie.title)}`);
                                   }}
                                   className="group flex flex-col rounded-lg overflow-hidden bg-[color:var(--surface)]/10 hover:bg-[color:var(--surface)]/20 border border-[color:var(--border)]/20 hover:border-[color:var(--border)]/40 transition-all"
                                 >

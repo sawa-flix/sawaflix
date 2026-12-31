@@ -49,28 +49,28 @@ export default function RecommendationSection() {
         title: 'Afrobeats Collection',
         description: 'Latest hits from African artists',
         type: 'Music',
-        link: '/dashboard/musicpage',
+        link: '/watch/musicpage',
         gradient: 'from-purple-600 to-pink-600'
       },
       {
         title: 'New Releases',
         description: 'Fresh movies just dropped',
         type: 'Movie',
-        link: '/dashboard/movie',
+        link: '/watch/movie',
         gradient: 'from-blue-600 to-cyan-600'
       },
       {
         title: 'Artist Stories',
         description: 'Behind the scenes tales',
         type: 'Blog',
-        link: '/dashboard/blogs',
+        link: '/watch/blogs',
         gradient: 'from-orange-600 to-red-600'
       },
       {
         title: 'Cultural Vibes',
         description: 'Celebrating traditions',
         type: 'Music',
-        link: '/dashboard/musicpage',
+        link: '/watch/musicpage',
         gradient: 'from-green-600 to-emerald-600'
       },
     ];

@@ -1,36 +1,31 @@
 'use client';
 
 import { Landmark, Smartphone, Film } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
-const POINTS = [
-  {
-    icon: Landmark,
-    title: 'Culture, preserved',
-    text: 'Stories, kingdoms and traditions from every region of Cameroon, told by the people who live them.',
-  },
-  {
-    icon: Smartphone,
-    title: 'Built for here',
-    text: 'Light, fast, and friendly on everyday data plans — no need for premium bandwidth to enjoy SawaFlix.',
-  },
-  {
-    icon: Film,
-    title: 'Always something new',
-    text: 'Fresh movies, music and reels from local creators, added regularly — there is always more to discover.',
-  },
-];
+const POINT_ICONS = [Landmark, Smartphone, Film] as const;
 
 export default function WhySawaflix() {
+  const t = useTranslations('home');
+  const points = [1, 2, 3].map((n) => ({
+    icon: POINT_ICONS[n - 1],
+    title: t(`whyTitle${n}`),
+    text: t(`whyText${n}`),
+  }));
+
   return (
-    <section className="bg-[#100d1e] px-5 py-12 sm:px-8 lg:px-12">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 sm:grid-cols-3">
-        {POINTS.map((p) => (
-          <div key={p.title} className="flex flex-col items-start gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ff5a3d]/15 text-[#ff5a3d]">
+    <section className="bg-[color:var(--background)] border-t border-[color:var(--border)] px-5 py-14 sm:px-8 lg:px-12">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 sm:grid-cols-3">
+        {points.map((p) => (
+          <div
+            key={p.title}
+            className="flex flex-col items-start gap-3 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card-bg)] p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[color:var(--border-subtle)]"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[color:var(--surface-hover)] text-[color:var(--foreground)]">
               <p.icon size={20} />
             </div>
-            <h3 className="text-base font-bold text-white">{p.title}</h3>
-            <p className="text-sm leading-relaxed text-white/55">{p.text}</p>
+            <h3 className="text-base font-bold text-[color:var(--foreground)]">{p.title}</h3>
+            <p className="text-sm leading-relaxed text-[color:var(--muted-foreground)]">{p.text}</p>
           </div>
         ))}
       </div>

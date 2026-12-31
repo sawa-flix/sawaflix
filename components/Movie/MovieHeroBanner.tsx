@@ -4,7 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Movie } from './types';
+import { DynamicText } from '@/components/common/DynamicText';
 
 interface MovieHeroBannerProps {
   movie: Movie;
@@ -27,6 +29,7 @@ export const MovieHeroBanner: React.FC<MovieHeroBannerProps> = ({
   onPrevious,
   onNext,
 }) => {
+  const t = useTranslations();
   const [isHovered, setIsHovered] = useState(false);
   const pointerStartX = useRef<number | null>(null);
 
@@ -112,9 +115,11 @@ export const MovieHeroBanner: React.FC<MovieHeroBannerProps> = ({
       <div className="absolute inset-0 z-10 flex items-center px-6 sm:px-12 lg:px-16">
         <div className="flex max-w-4xl flex-col items-start">
           {/* Movie Title - Hero */}
-          <h1 className="mb-4 text-2xl font-black leading-[0.95] tracking-tight text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.9)] sm:text-4xl sm:mb-6 lg:text-6xl xl:text-7xl">
-            {movie.title}
-          </h1>
+          <DynamicText
+            as="h1"
+            className="mb-4 text-2xl font-black leading-[0.95] tracking-tight text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.9)] sm:text-4xl sm:mb-6 lg:text-6xl xl:text-7xl"
+            text={movie.title}
+          />
 
           {/* Action Button - Clean & Minimal */}
           <Link
@@ -125,7 +130,7 @@ export const MovieHeroBanner: React.FC<MovieHeroBannerProps> = ({
             <div className="flex h-5 w-5 items-center justify-center rounded-full bg-black/10 transition-transform duration-300 group-hover/btn:scale-110 sm:h-6 sm:w-6">
               <Play size={12} fill="currentColor" strokeWidth={0} className="sm:w-[14px] sm:h-[14px]" />
             </div>
-            <span className="tracking-wide">Watch Now</span>
+            <span className="tracking-wide">{t('movies.watchNow')}</span>
           </Link>
         </div>
       </div>

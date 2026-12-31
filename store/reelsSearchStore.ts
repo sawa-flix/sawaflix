@@ -5,7 +5,7 @@ const noop = () => {};
 const noopAsync = async () => {};
 
 interface ReelsSearchStore {
-  /** True only while /dashboard/reels's ReelsFeed is mounted — lets the
+  /** True only while /watch/reels's ReelsFeed is mounted — lets the
    * top navbar know whether to render Reels' own search bar at all, as
    * opposed to the normal global search (which stays suppressed on this
    * route regardless, via Header's existing searchDisabled prop). */

@@ -17,7 +17,7 @@ export default async function CreatorVerifyPage() {
     const status = profile?.verificationStatus || 'none';
 
     if (!profile) {
-        redirect("/dashboard");
+        redirect("/watch");
     }
 
     if (status === "pending") {

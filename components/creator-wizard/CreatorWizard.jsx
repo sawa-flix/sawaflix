@@ -187,7 +187,7 @@ const CreatorWizard = () => {
 
     const handleModalClose = () => {
         if (modal.type === 'success') {
-            window.location.href = '/dashboard';
+            window.location.href = '/watch';
         } else {
             setModal(prev => ({ ...prev, isOpen: false }));
         }

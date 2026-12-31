@@ -1,5 +1,8 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+const withNextIntl = createNextIntlPlugin('./i18n.ts');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,6 +23,10 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '12mb',
     },
+    // Rewrites these barrel-export libraries to per-module imports at build
+    // time, so a single icon/animation import doesn't pull the whole
+    // package into every client bundle that touches it.
+    optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
   webpack: (config, { webpack, isServer }) => {
     // Prisma 7.x generates ESM imports with .js extensions but files are .ts
@@ -114,8 +121,19 @@ const nextConfig = {
     ],
     dangerouslyAllowSVG: true,
     qualities: [75, 80, 85, 90, 100],
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 2678400,
   },
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: '/watch',
+        destination: '/',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
@@ -173,4 +191,4 @@ const withSerwist = withSerwistInit({
   disable: true, // Disabled to debug segfault
 });
 
-export default withSerwist(nextConfig);
+export default withNextIntl(withSerwist(nextConfig));

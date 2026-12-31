@@ -10,19 +10,19 @@ const MobileBottomNav = () => {
   const pathname = usePathname();
 
   const navItems = [
-    { name: 'Home', icon: Home, route: '/dashboard' },
-    { name: 'Explore', icon: Search, route: '/dashboard/movie' },
-    { name: 'Reels', icon: Film, route: '/dashboard/reels' },
-    { name: 'Saved', icon: Heart, route: '/dashboard/favorites' },
-    { name: 'Profile', icon: User, route: '/dashboard/profile' },
+    { name: 'Home', icon: Home, route: '/watch' },
+    { name: 'Explore', icon: Search, route: '/watch/movie' },
+    { name: 'Reels', icon: Film, route: '/watch/reels' },
+    { name: 'Saved', icon: Heart, route: '/watch/favorites' },
+    { name: 'Profile', icon: User, route: '/watch/profile' },
   ];
 
   return (
     <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0B0E14]/80 backdrop-blur-2xl border-t border-white/5 px-4 pb-6 pt-3 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
       <div className="flex items-center justify-around max-w-md mx-auto">
         {navItems.map((item) => {
-          const isActive = item.route === '/dashboard' 
-            ? pathname === '/dashboard' 
+          const isActive = item.route === '/watch' 
+            ? pathname === '/watch' 
             : pathname?.startsWith(item.route);
           const Icon = item.icon;
 

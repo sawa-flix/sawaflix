@@ -45,7 +45,7 @@ const RightSidebar = () => {
   }, [pathname]);
 
   React.useEffect(() => {
-    if (!pathname?.includes('/dashboard/movie')) {
+    if (!pathname?.includes('/watch/movie')) {
       setSuggestedMovies([]);
       return;
     }
@@ -137,7 +137,7 @@ const RightSidebar = () => {
       // it's from a different query than the culture feed Reels loads
       // server-side, so it usually wouldn't be found there by id alone.
       stashReelForHandoff(videoToPlay);
-      router.push(`/dashboard/reels?cat=${encodeURIComponent(activeCategory)}&id=${encodeURIComponent(videoToPlay.id)}`);
+      router.push(`/watch/reels?cat=${encodeURIComponent(activeCategory)}&id=${encodeURIComponent(videoToPlay.id)}`);
     }
   };
 
@@ -204,7 +204,7 @@ const RightSidebar = () => {
             <h3 className="px-2 text-[14px] font-black uppercase tracking-widest text-[color:var(--muted-foreground)]">Top Artists</h3>
             <div className="flex flex-col gap-2 px-2">
               {TOP_ARTISTS.map(artist => (
-                 <Link href={`/dashboard/artist/${artist.id}`} key={artist.id} className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-[color:var(--surface)]/10 transition-all cursor-pointer group">
+                 <Link href={`/watch/artist/${artist.id}`} key={artist.id} className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-[color:var(--surface)]/10 transition-all cursor-pointer group">
                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-[color:var(--border)] shadow-lg group-hover:scale-105 transition-transform">
                      <img src={artist.image} alt={artist.name} className="w-full h-full object-cover" />
                    </div>
@@ -257,7 +257,7 @@ const RightSidebar = () => {
             return (
               <Link
                 key={`movie-${entry.movieId}`}
-                href={`/dashboard/movie/${encodeURIComponent(entry.movieId)}`}
+                href={`/watch/movie/${encodeURIComponent(entry.movieId)}`}
                 scroll={false}
                 className="group relative flex w-full gap-3 overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/55 p-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[color:var(--foreground)]/20 hover:shadow-lg"
               >
@@ -281,9 +281,9 @@ const RightSidebar = () => {
       {/* Recommendations / Hit Songs */}
       <div className="space-y-4 mb-6">
         <h3 className="px-2 text-[14px] font-black uppercase tracking-widest text-[color:var(--muted-foreground)]">
-          {pathname?.includes('/dashboard/movie') ? 'Suggested movies' : activeCategory === 'music' ? 'Hit Songs' : 'Suggested for you'}
+          {pathname?.includes('/watch/movie') ? 'Suggested movies' : activeCategory === 'music' ? 'Hit Songs' : 'Suggested for you'}
         </h3>
-        {pathname?.includes('/dashboard/movie') ? (
+        {pathname?.includes('/watch/movie') ? (
           moviesLoading ? (
             <div className="flex flex-col gap-4">
               {[1, 2, 3, 4].map((item) => (
@@ -301,7 +301,7 @@ const RightSidebar = () => {
               {suggestedMovies.map((movie) => (
                 <Link
                   key={movie.id}
-                  href={`/dashboard/movie/${encodeURIComponent(movie.id)}`}
+                  href={`/watch/movie/${encodeURIComponent(movie.id)}`}
                   scroll={false}
                   onClick={(event) => {
                     const routeParts = pathname?.split('/').filter(Boolean) || [];

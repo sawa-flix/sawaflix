@@ -61,7 +61,7 @@ export default function BottomPlayer() {
   } = useMusic();
 
   const pathname = usePathname();
-  const isReelsPage = pathname === '/dashboard' || pathname?.includes('/reels') || pathname?.includes('/contentreels');
+  const isReelsPage = pathname === '/watch' || pathname?.includes('/reels') || pathname?.includes('/contentreels');
 
   const [isOffline, setIsOffline] = useState(false);
   const [showOfflineToast, setShowOfflineToast] = useState(false);

@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
 export async function signInWithPassword(formData) {
-  let targetPath = '/dashboard';
+  let targetPath = '/watch';
   try {
     const email = formData.get('email');
     const password = formData.get('password');
@@ -77,11 +77,11 @@ export async function signInWithPassword(formData) {
     console.log('🟢 Login successful, role:', role, 'isAuthorize:', isAuthorize);
 
     // Revalidate relevant paths
-    revalidatePath('/dashboard');
+    revalidatePath('/watch');
     if (role === 'admin') revalidatePath('/admin');
 
     // Determine redirect path
-    let redirectTo = role === 'admin' ? '/admin' : '/dashboard';
+    let redirectTo = role === 'admin' ? '/admin' : '/watch';
 
     // If not authorized, redirect to waiting list
     if (isAuthorize === false) {
@@ -286,7 +286,7 @@ export async function updatePasswordDirectly(formData) {
     return {
       success: true,
       message: 'Password updated successfully! You can now log in with your new password.',
-      redirectTo: '/dashboard?message=password_updated_success'
+      redirectTo: '/watch?message=password_updated_success'
     };
 
   } catch (error) {
@@ -353,12 +353,12 @@ export async function handleSignOut() {
 
   if (error) {
     console.error('🔴 Sign out error:', error.message);
-    return redirect('/dashboard?error=signout_failed');
+    return redirect('/watch?error=signout_failed');
   }
 
   // Revalidate all paths
   revalidatePath('/');
-  revalidatePath('/dashboard');
+  revalidatePath('/watch');
 
   console.log('✅ User signed out successfully');
   return redirect('/');

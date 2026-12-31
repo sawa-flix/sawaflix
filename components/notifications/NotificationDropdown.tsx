@@ -83,7 +83,7 @@ export const NotificationDropdown: React.FC = () => {
           }}
           isSubscribed={isSubscribed}
           onUnsubscribe={unsubscribe}
-          viewAllHref="/dashboard/notification"
+          viewAllHref="/watch/notification"
           loading={loading}
           error={error}
           onRetry={refresh}

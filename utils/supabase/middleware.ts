@@ -114,7 +114,7 @@ export async function updateSession(request: NextRequest) {
       error.message.includes('Invalid Refresh Token') ||
       error.message.includes('does not exist')
     ) {
-      const loginUrl = new URL('/dashboard', request.url);
+      const loginUrl = new URL('/watch', request.url);
       const response = NextResponse.redirect(loginUrl);
       // Delete the stale auth cookie so the next visit is clean
       const authCookieName = `sb-${supabaseUrl.replace('https://', '').split('.')[0]}-auth-token`;
@@ -134,11 +134,11 @@ export async function updateSession(request: NextRequest) {
     "/auth/callback",
     "/update-password",
     "/forgot-password",
-    "/dashboard/reels",
+    "/watch/reels",
     "/home",
     "/waiting-list"
   ];
-  const publicExactRoutes = ["/dashboard"];
+  const publicExactRoutes = ["/watch"];
   const authRoutes = ["/sign-up", "/sign-in", "/auth/callback"];
   
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route)) || publicExactRoutes.includes(pathname);
@@ -158,7 +158,7 @@ export async function updateSession(request: NextRequest) {
   // 1. Not logged in
   if (!user) {
     if (isPublicRoute || pathname === '/' || pathname === '/favicon.ico') return supabaseResponse;
-    const redirectUrl = new URL("/dashboard", request.url);
+    const redirectUrl = new URL("/watch", request.url);
     redirectUrl.searchParams.set("loginRequired", "true");
     redirectUrl.searchParams.set("redirectedFrom", pathname);
     if (isDev) console.log(`No user, redirecting to dashboard from ${pathname}.`);
@@ -206,7 +206,7 @@ export async function updateSession(request: NextRequest) {
     const role = profile?.role || 'client';
 
     // Default target for everyone (including creators) is the main feed
-    let target = "/dashboard";
+    let target = "/watch";
 
     // Admins go to their specific portal
     if (role === 'admin') target = "/admin";
@@ -243,13 +243,13 @@ export async function updateSession(request: NextRequest) {
 
   // If user is authorized but on waiting-list, redirect to dashboard
   if (profile.isAuthorize === true && pathname === '/waiting-list') {
-    return redirectWithCookies("/dashboard");
+    return redirectWithCookies("/watch");
   }
 
   // 7. Access Control for /creator-dashboard
   if (pathname.startsWith("/creator-dashboard")) {
     if (!isApprovedCreator) {
-      return redirectWithCookies("/dashboard");
+      return redirectWithCookies("/watch");
     }
   }
 

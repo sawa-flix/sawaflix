@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Play } from 'lucide-react';
 import { MovieCardProps } from './types';
 import CircularProgress from '@/components/CircularProgress';
+import { DynamicText } from '@/components/common/DynamicText';
 
 /**
  * MovieCard Component
@@ -86,8 +87,8 @@ export const MovieCard: React.FC<MovieCardProps> = ({
 
         {isPreviewing && !isDownloading && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3 text-white sm:p-4">
-            <h3 className="line-clamp-2 text-sm font-bold leading-tight drop-shadow-lg">{movie.episodeTitle || movie.title}</h3>
-            <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-white/80">{movie.description || `${movie.year} · ${movie.genres?.slice(0, 2).join(' · ')}`}</p>
+            <DynamicText as="h3" className="line-clamp-2 text-sm font-bold leading-tight drop-shadow-lg" text={movie.episodeTitle || movie.title} />
+            <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-white/80">{movie.description ? <DynamicText text={movie.description} /> : `${movie.year} · ${movie.genres?.slice(0, 2).join(' · ')}`}</p>
             <div className="mt-2 flex items-center gap-2 text-[9px] font-semibold text-white/75">
               {movie.duration && <span>{movie.duration}</span>}
               {movie.ageRating && <span>{movie.ageRating}</span>}

@@ -114,3 +114,67 @@ In addition to the existing Supabase/Neon/Sanity/VAPID vars:
   proven) instead of adding a new queue.
 - Story-level like and top-level story comment don't notify/push anyone
   (see table above) — needs an author→user mapping decision first.
+- `sawaflix.com` isn't in `sawaflix-admin-backend`'s CORS `allowedOrigins`
+  (only `admin.sawaflix.com`/`ADMIN_APP_URL` are) — see that repo's
+  ADR-002. Likely already breaking `/api/public/*` calls from real
+  production browsers (featured content, Collections), not just something
+  from this session.
+
+## Translation (next-intl + DeepL for dynamic content)
+
+Two layers, don't confuse them:
+
+- **Static UI strings** (nav, buttons, section headings) — `next-intl`
+  dictionaries in `messages/en.json` / `messages/fr.json`. Locale comes
+  from the `NEXT_LOCALE` cookie, read server-side in `i18n.ts`. Switching
+  languages is client-only and instant: `components/providers/LocaleProvider.tsx`
+  dynamically imports the target locale's JSON and swaps it into React
+  state — it deliberately does **not** call `router.refresh()`, which
+  would do a full RSC round-trip and feel like a page reload. Use
+  `useTranslations()` from `'next-intl'` (not the old hand-rolled
+  `lib/i18n/TranslationProvider` — deleted, don't recreate it) and
+  `useLocaleSwitcher()` from `hooks/useLocaleSwitcher.ts` to change locale.
+- **Dynamic/backend-sourced content** (video titles, descriptions, Sanity
+  story titles that don't have an authored French version) — can't live in
+  a static dictionary. `components/common/DynamicText.tsx` +
+  `hooks/useDynamicTranslation.ts` call a server-side DeepL proxy at
+  `app/api/translate/route.ts` (`lib/translate/deepl.ts`), cached both
+  client- and server-side so the same string is never translated twice.
+  **Requires `DEEPL_API_KEY` in `.env.local`/production env** — without it,
+  `DynamicText` silently passes the original text through (no crash, just
+  no translation). Use `needsDynamicTranslation()` from
+  `lib/sanity/localization.ts` to decide whether a Sanity field actually
+  needs the DeepL path (i.e. no author-provided translation exists for the
+  current locale) vs. just rendering the already-localized string.
+
+Known gap: translation coverage is still partial — large chunks of the app
+don't call `useTranslations()`/`DynamicText` yet. Expand page-by-page
+rather than attempting a blind find-and-replace sweep.
+
+## SawaFlix Collections (public playlists)
+
+Playlists (built admin-side per `sawaflix-admin-backend`'s ADR-001/ADR-002)
+are surfaced publicly as "SawaFlix Collections":
+
+- `services/collectionsService.ts` — `fetchCollections()` /
+  `fetchCollection(id)`, hitting the admin backend's
+  `/api/public/playlists` routes. Fails soft (empty array / null) so a
+  backend hiccup never breaks the home feed.
+- `components/Dashboard/CollectionCard.tsx` — the shared card (accent-color
+  stacked layers, hover play affordance). Used by both
+  `components/Dashboard/CollectionsSection.tsx` (home feed row, right
+  after the Reels preview) and the "More Collections" row at the bottom of
+  `app/(dashboard)/watch/series/[id]/page.tsx` (the detail/watch page).
+- The series detail page's player is framed in the same dark `sawai.svg`
+  texture + gradient overlay used behind the onboarding map
+  (`components/onboarding/CameroonMapOnboarding.tsx`) — a deliberate
+  reused visual motif, not a copy-paste accident if you see it duplicated.
+- **Needs `NEXT_PUBLIC_ADMIN_API_URL`** set (e.g. `http://localhost:3001`
+  locally) — without it, this falls back to `NEXT_PUBLIC_API_URL` (the
+  *main* backend, wrong service) or the production admin API, which is
+  why Collections/featured content can silently come back empty in local
+  dev if that var is missing.
+- **Needs the admin-backend's Postgres container running** (see that
+  repo's `docker-compose.yml` / ADR-002) — if Docker Desktop isn't up,
+  `/api/public/playlists` 500s and Collections just doesn't render
+  (fails soft, no crash, but also no content).

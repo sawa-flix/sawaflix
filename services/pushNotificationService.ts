@@ -52,14 +52,14 @@ export async function sendWebPushToSubscribers(
     const formattedPayload = {
       title: payload.title,
       body: payload.body,
-      url: payload.url || '/dashboard',
+      url: payload.url || '/watch',
       icon: payload.icon || '/logos_and_pwas/android-chrome-192x192.png',
       badge: payload.badge || '/logos_and_pwas/favicon-32x32.png',
       image: payload.image || undefined,
       id: uniqueId,
       tag: payload.tag || `sawaflix-${uniqueId}`,
       data: {
-        url: payload.url || '/dashboard',
+        url: payload.url || '/watch',
         id: uniqueId,
         timestamp: Date.now(),
         ...(payload.data || {}),

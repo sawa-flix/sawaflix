@@ -92,7 +92,7 @@ self.addEventListener('push', function (event: PushEvent) {
       badge: '/logos_and_pwas/favicon-32x32.png',
       image: data.image || data.thumbnail || undefined,
       data: { 
-        url: data.url || '/dashboard',
+        url: data.url || '/watch',
         id: notifId,
         timestamp: Date.now()
       },
@@ -124,7 +124,7 @@ self.addEventListener('notificationclick', function (event: NotificationEvent) {
     (navigator as any).clearAppBadge().catch(() => {});
   }
   
-  const targetUrl = event.notification.data?.url || '/dashboard';
+  const targetUrl = event.notification.data?.url || '/watch';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {

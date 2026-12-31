@@ -38,8 +38,8 @@ export const notificationService = {
     try {
       const { sendWebPushToSubscribers } = await import('./pushNotificationService');
       const targetUrl = notificationData.contentType === 'story' || notificationData.contentType === 'blog'
-        ? `/dashboard/blogs/${notificationData.contentId || ''}`
-        : (notificationData.contentType === 'reel' ? `/dashboard/reels?id=${notificationData.contentId || ''}` : '/dashboard');
+        ? `/watch/blogs/${notificationData.contentId || ''}`
+        : (notificationData.contentType === 'reel' ? `/watch/reels?id=${notificationData.contentId || ''}` : '/watch');
 
       sendWebPushToSubscribers({
         title: notificationData.title,
@@ -285,8 +285,8 @@ export const notificationService = {
       try {
         const { sendWebPushToSubscribers } = await import('./pushNotificationService');
         const targetUrl = notificationData.contentType === 'reel' 
-          ? `/dashboard/reels?id=${notificationData.contentId || ''}`
-          : (notificationData.contentType === 'music' ? '/dashboard/musicpage' : `/video/${notificationData.contentId || ''}`);
+          ? `/watch/reels?id=${notificationData.contentId || ''}`
+          : (notificationData.contentType === 'music' ? '/watch/musicpage' : `/video/${notificationData.contentId || ''}`);
 
         sendWebPushToSubscribers({
           title: notificationData.title,

@@ -3,8 +3,10 @@
 import React from 'react';
 import Image from 'next/image';
 import { Play, Star, X, Globe, Users, Calendar, Volume2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { MovieEpisodeGuide } from './MovieEpisodeGuide';
 import { MovieDetailSheetProps } from './types';
+import { DynamicText } from '@/components/common/DynamicText';
 
 /**
  * MovieDetailSheet Component
@@ -18,6 +20,7 @@ export const MovieDetailSheet: React.FC<MovieDetailSheetProps> = ({
   onClose,
   onWatchNow,
 }) => {
+  const t = useTranslations();
   return (
     <div className="fixed inset-0 z-50 xl:hidden">
       {/* Backdrop */}
@@ -69,7 +72,7 @@ export const MovieDetailSheet: React.FC<MovieDetailSheetProps> = ({
             </div>
 
             {/* Title and Rating */}
-            <h2 className="text-xl lg:text-2xl font-bold text-[color:var(--foreground)] mb-2">{movie.title}</h2>
+            <DynamicText as="h2" className="text-xl lg:text-2xl font-bold text-[color:var(--foreground)] mb-2" text={movie.title} />
             <div className="flex items-center gap-2 mb-3">
               <div className="flex items-center gap-1 bg-[#FCD116]/20 text-[#FCD116] px-3 py-1 rounded-full">
                 <Star size={16} fill="currentColor" />
@@ -84,7 +87,7 @@ export const MovieDetailSheet: React.FC<MovieDetailSheetProps> = ({
             </div>
 
             {/* Description */}
-            <p className="text-[color:var(--foreground-secondary)] text-[13px] mb-4 leading-relaxed">{movie.description}</p>
+            <p className="text-[color:var(--foreground-secondary)] text-[13px] mb-4 leading-relaxed"><DynamicText text={movie.description} /></p>
 
             <MovieEpisodeGuide
               key={`${movie.seriesId || movie.id}-${movie.id}`}
@@ -97,16 +100,16 @@ export const MovieDetailSheet: React.FC<MovieDetailSheetProps> = ({
             {/* Details Grid */}
             <div className="grid grid-cols-2 gap-3 mb-4 pb-4 border-b border-[color:var(--border)]">
               {movie.year && (
-                <DetailCell icon={<Calendar size={18} />} label="Year" value={movie.year.toString()} />
+                <DetailCell icon={<Calendar size={18} />} label={t('movies.year')} value={movie.year.toString()} />
               )}
               {movie.duration && (
-                <DetailCell icon={<Volume2 size={18} />} label="Duration" value={movie.duration} />
+                <DetailCell icon={<Volume2 size={18} />} label={t('movies.duration')} value={movie.duration} />
               )}
               {movie.country && (
-                <DetailCell icon={<Globe size={18} />} label="Country" value={movie.country} />
+                <DetailCell icon={<Globe size={18} />} label={t('movies.country')} value={movie.country} />
               )}
               {movie.ageRating && (
-                <DetailCell icon={<Users size={18} />} label="Rating" value={movie.ageRating} />
+                <DetailCell icon={<Users size={18} />} label={t('movies.rating')} value={movie.ageRating} />
               )}
             </div>
 
@@ -115,25 +118,25 @@ export const MovieDetailSheet: React.FC<MovieDetailSheetProps> = ({
               <div className="space-y-3 mb-2 pb-2">
                 {movie.director && (
                   <div>
-                    <p className="text-xs text-[color:var(--muted-foreground)] font-semibold mb-1">DIRECTOR</p>
+                    <p className="text-xs text-[color:var(--muted-foreground)] font-semibold mb-1">{t('movies.director').toUpperCase()}</p>
                     <p className="text-sm text-[color:var(--foreground)]">{movie.director}</p>
                   </div>
                 )}
                 {movie.writer && (
                   <div>
-                    <p className="text-xs text-gray-400 font-semibold mb-1">WRITER</p>
+                    <p className="text-xs text-gray-400 font-semibold mb-1">{t('movies.writer').toUpperCase()}</p>
                     <p className="text-sm text-[color:var(--foreground)]">{movie.writer}</p>
                   </div>
                 )}
                 {movie.stars && (
                   <div>
-                    <p className="text-xs text-gray-400 font-semibold mb-1">CAST</p>
+                    <p className="text-xs text-gray-400 font-semibold mb-1">{t('movies.cast').toUpperCase()}</p>
                     <p className="text-sm text-[color:var(--foreground)]">{movie.stars}</p>
                   </div>
                 )}
                 {movie.language && (
                   <div>
-                    <p className="text-xs text-gray-400 font-semibold mb-1">LANGUAGE</p>
+                    <p className="text-xs text-gray-400 font-semibold mb-1">{t('movies.language').toUpperCase()}</p>
                     <p className="text-sm text-[color:var(--foreground)]">{movie.language}</p>
                   </div>
                 )}
@@ -148,7 +151,7 @@ export const MovieDetailSheet: React.FC<MovieDetailSheetProps> = ({
             onClick={() => onWatchNow(movie)}
             className="w-full cursor-pointer bg-[color:var(--foreground)] py-3 font-bold text-[color:var(--background)] transition-all hover:opacity-85 shadow-lg active:scale-95 rounded-lg flex items-center justify-center gap-2"
           >
-            <Play size={20} fill="currentColor" /> Watch Now
+            <Play size={20} fill="currentColor" /> {t('movies.watchNow')}
           </button>
         </div>
 

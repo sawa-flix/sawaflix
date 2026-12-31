@@ -189,8 +189,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    revalidatePath('/dashboard/profile')
-    revalidatePath('/dashboard/edit-profile')
+    revalidatePath('/watch/profile')
+    revalidatePath('/watch/edit-profile')
 
     return NextResponse.json({
       success: true,

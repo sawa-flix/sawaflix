@@ -40,7 +40,7 @@ export function ProfileAvatar({ src, name, size = 'md', showCamera = false }: Pr
 
       {showCamera && (
         <Link
-          href="/dashboard/edit-profile"
+          href="/watch/edit-profile"
           className="absolute bottom-0 right-0 sm:bottom-1 sm:right-1 p-1.5 sm:p-2 rounded-full bg-black/85 hover:bg-black text-white border border-white/20 shadow-xl transition-transform hover:scale-110 active:scale-95 cursor-pointer z-10"
           title="Change profile picture"
           aria-label="Change profile picture"

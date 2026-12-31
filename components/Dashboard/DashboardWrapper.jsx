@@ -12,7 +12,6 @@ import { MusicProvider } from '../MusicContext';
 import { NotificationProvider } from '../../contexts/NotificationContext';
 import { FavoriteProvider } from '../../contexts/FavoriteContext';
 import { AuthModalProvider } from '../../contexts/AuthModalContext';
-import { TranslationProvider } from '../../lib/i18n/TranslationProvider';
 import { DownloadProvider } from '../../contexts/DownloadContext';
 import BottomPlayer from '../BottomPlayer';
 import { ReelsBackdrop } from '../reels/ReelsBackdrop';
@@ -149,7 +148,6 @@ const DashboardWrapper = ({ children }) => {
   }, []);
 
   return (
-    <TranslationProvider>
       <DownloadProvider>
         <MusicProvider>
           <NotificationProvider>
@@ -165,7 +163,7 @@ const DashboardWrapper = ({ children }) => {
         {/* Header - Unified across all pages. Reels has its own isolated
             search (see components/reels/ReelHeader.tsx), so the global
             search is suppressed there to avoid two search UIs fighting
-            over the same keystrokes and navigating away from /dashboard/reels. */}
+            over the same keystrokes and navigating away from /watch/reels. */}
         <Header sidebarOpen={sidebarOpen} toggleSidebar={toggleSidebar} searchDisabled={isReelsRoute} isReelsRoute={isReelsRoute} />
 
         {currentUser && !isReelsRoute && (
@@ -269,7 +267,6 @@ const DashboardWrapper = ({ children }) => {
       </NotificationProvider>
     </MusicProvider>
     </DownloadProvider>
-    </TranslationProvider>
   );
 };
 

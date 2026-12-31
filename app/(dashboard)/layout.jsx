@@ -1,11 +1,6 @@
 import DashboardWrapper from "../../components/Dashboard/DashboardWrapper";
 import OfflineBanner from "../../components/OfflineBanner";
 
-export const metadata = {
-  title: 'Dashboard | SawaFlix',
-  description: 'Your entertainment dashboard',
-};
-
 export default function DashboardLayout({ children }) {
   return (
     <>

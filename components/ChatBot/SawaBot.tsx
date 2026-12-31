@@ -204,7 +204,7 @@ export default function SawaBot() {
 
             <div className="flex items-center gap-1">
               <Link
-                href="/dashboard/sawai"
+                href="/watch/sawai"
                 onClick={closeSawai}
                 title="Expand to Full Page"
                 className="p-1.5 rounded-lg text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] hover:bg-[color:var(--surface-hover)] transition-colors cursor-pointer"

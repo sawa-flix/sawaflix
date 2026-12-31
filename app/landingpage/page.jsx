@@ -39,7 +39,7 @@ const LandingPage = () => {
       if (result.error) {
         setError(result.error);
       } else if (result.success) {
-        router.push(result.redirectTo || '/dashboard');
+        router.push(result.redirectTo || '/watch');
       }
     } catch (err) {
       setError('An unexpected error occurred. Please try again.');

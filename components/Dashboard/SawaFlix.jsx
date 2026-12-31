@@ -20,6 +20,8 @@ import { playbackService } from '@/services/playbackService';
 import { PremiumPaywall } from '../PremiumPaywall';
 import DashboardLanding from './DashboardLanding';
 import { useAuthModal } from '../../contexts/AuthModalContext';
+import { DynamicText } from '../common/DynamicText';
+import { useTranslations } from 'next-intl';
 
 const CATEGORIES = [
   { id: "all", label: "All", query: "Cameroon shorts viral 2026" },
@@ -99,9 +101,11 @@ const SearchResultCard = ({ video, onPlay, isShort = false }) => (
       </div>
 
       <div className="flex flex-col gap-1 min-w-0">
-        <h3 className="text-white text-sm font-semibold line-clamp-2 leading-tight group-hover:text-white transition-colors">
-          {video.title}
-        </h3>
+        <DynamicText
+          as="h3"
+          className="text-white text-sm font-semibold line-clamp-2 leading-tight group-hover:text-white transition-colors"
+          text={video.title}
+        />
         <div className="flex flex-col text-[12px] text-[#AAAAAA] leading-snug">
           <span className="hover:text-white transition-colors">{video.channelTitle}</span>
           <span className="text-white/40">{formatCount(video.viewCount || Math.floor(Math.random() * 1000000))} views • 2 days ago</span>
@@ -543,7 +547,7 @@ const VideoFeedItem = ({ video, isActive, isMuted, setIsMuted, isFullscreen, onT
               <div className="flex items-end justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <p className="text-white/60 font-bold text-xs uppercase tracking-widest truncate mb-0.5">{video.channelTitle}</p>
-                  <h3 className="text-white text-base font-bold leading-snug line-clamp-2">{video.title}</h3>
+                  <DynamicText as="h3" className="text-white text-base font-bold leading-snug line-clamp-2" text={video.title} />
                 </div>
                 <div className="flex flex-col items-center gap-4 shrink-0 pointer-events-auto relative">
                   <button onClick={handleLike} className="flex flex-col items-center group/btn">
@@ -770,6 +774,7 @@ const VideoFeedItem = ({ video, isActive, isMuted, setIsMuted, isFullscreen, onT
 
 // ─── Main Dashboard Content ───────────────────────────────────────────────────────────
 function SawaFlixContent({ videoId: videoIdProp }) {
+  const t = useTranslations();
   const searchParams = useSearchParams();
   const catParam = searchParams.get('cat');
   const videoIdParam = searchParams.get('videoId');
@@ -788,7 +793,7 @@ function SawaFlixContent({ videoId: videoIdProp }) {
 
   useEffect(() => {
     if (loginRequired === 'true' && !isAuthenticated) {
-      const feature = redirectedFrom ? `to access ${redirectedFrom.replace('/dashboard/', '')}` : 'to access this page';
+      const feature = redirectedFrom ? `to access ${redirectedFrom.replace('/watch/', '')}` : 'to access this page';
       openAuthModal(feature);
     }
   }, [loginRequired, redirectedFrom, isAuthenticated, openAuthModal]);
@@ -1156,7 +1161,7 @@ function SawaFlixContent({ videoId: videoIdProp }) {
                           <Image src="/sawaplay.png" alt="Sawa" fill className="object-contain" />
                         </div>
                         <span className="text-white font-black text-lg sm:text-[26px] tracking-tight leading-none opacity-90">
-                          {currentCategoryObj?.label || 'For You'}
+                          {t(`tabs.${!currentCategoryObj || currentCategoryObj.id === 'all' ? 'forYou' : currentCategoryObj.id}`)}
                         </span>
                       </div>
                     )
@@ -1167,7 +1172,7 @@ function SawaFlixContent({ videoId: videoIdProp }) {
               <button
                 onClick={() => {
                   if (videoId) {
-                    router.push('/dashboard');
+                    router.push('/watch');
                   } else {
                     setSelectedVideo(null);
                   }

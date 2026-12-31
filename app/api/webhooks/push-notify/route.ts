@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
     const { sendWebPushToSubscribers } = await import('@/services/pushNotificationService');
     const result = await sendWebPushToSubscribers(
-      { title, body: message, url: typeof url === 'string' ? url : '/dashboard', icon: typeof icon === 'string' ? icon : undefined },
+      { title, body: message, url: typeof url === 'string' ? url : '/watch', icon: typeof icon === 'string' ? icon : undefined },
       userId
     );
 

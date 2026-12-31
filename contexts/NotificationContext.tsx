@@ -76,13 +76,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       if (contentId.startsWith('http://') || contentId.startsWith('https://')) {
         window.open(contentId, '_blank');
       } else {
-        router.push(`/dashboard/blogs/${contentId}`);
+        router.push(`/watch/blogs/${contentId}`);
       }
       return;
     }
 
     if (contentType === 'music' || category === 'music' || notifType === 'music') {
-      router.push(`/dashboard/musicpage?id=${contentId}`);
+      router.push(`/watch/musicpage?id=${contentId}`);
       return;
     }
 
@@ -95,7 +95,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
 
     if (notifType === 'follow') {
-      router.push(`/dashboard/profile?id=${(notification as any).actorId || contentId}`);
+      router.push(`/watch/profile?id=${(notification as any).actorId || contentId}`);
       return;
     }
 
@@ -103,7 +103,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     if (contentId.startsWith('http://') || contentId.startsWith('https://')) {
       window.open(contentId, '_blank');
     } else {
-      router.push(`/dashboard/blogs/${contentId}`);
+      router.push(`/watch/blogs/${contentId}`);
     }
   };
 

@@ -35,7 +35,7 @@ interface CreatorProfileViewProps {
   music: MediaGridItem[];
   communityPosts: CommunityPost[];
   newestUpload: MediaGridItem | null;
-  /** /creator/[username] passes this to toggle its in-page edit mode instead of navigating to /dashboard/edit-profile. */
+  /** /creator/[username] passes this to toggle its in-page edit mode instead of navigating to /watch/edit-profile. */
   onEditClick?: () => void;
 }
 

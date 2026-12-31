@@ -37,7 +37,7 @@ export function ProfileCompletion({ profile }: ProfileCompletionProps) {
       {missing.length > 0 && (
         <p className="mt-3 text-xs text-gray-500">
           Missing:{' '}
-          <Link href="/dashboard/edit-profile" className="font-semibold text-gray-300 hover:text-white">
+          <Link href="/watch/edit-profile" className="font-semibold text-gray-300 hover:text-white">
             {missing.join(', ')}
           </Link>
         </p>

@@ -28,21 +28,21 @@ export default function CategorySection() {
       icon: Music,
       title: 'Music',
       description: 'Discover trending tracks and artists',
-      href: '/dashboard/musicpage',
+      href: '/watch/musicpage',
       color: 'bg-gradient-to-br from-purple-600 to-pink-600'
     },
     {
       icon: FilmIcon,
       title: 'Movies',
       description: 'Stream blockbuster films',
-      href: '/dashboard/movie',
+      href: '/watch/movie',
       color: 'bg-gradient-to-br from-blue-600 to-cyan-600'
     },
     {
       icon: BookOpen,
       title: 'Blogs',
       description: 'Read stories and insights',
-      href: '/dashboard/blogs',
+      href: '/watch/blogs',
       color: 'bg-gradient-to-br from-orange-600 to-red-600'
     },
   ];

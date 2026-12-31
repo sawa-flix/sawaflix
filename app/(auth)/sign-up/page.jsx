@@ -155,7 +155,7 @@ function SignUpContent() {
             if (category === "creator") {
               router.push("/creator/verify");
             } else {
-              router.push("/dashboard");
+              router.push("/watch");
             }
           }, 1500);
         }
@@ -436,7 +436,7 @@ function SignUpContent() {
                   <p>
                     Already have an account?{" "}
                     <Link
-                      href="/dashboard"
+                      href="/watch"
                       className="text-red-500 hover:underline font-medium"
                     >
                       Sign In

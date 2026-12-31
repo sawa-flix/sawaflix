@@ -50,7 +50,7 @@ export default function MoviesSection() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {movies.map((movie, index) => (
             <Link
-              href="/dashboard/movie"
+              href="/watch/movie"
               key={movie.id}
               className="block group relative cursor-pointer"
             >

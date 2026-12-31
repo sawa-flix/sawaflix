@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { ChevronRight, RotateCcw, Search, SearchX, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useReelsSearchStore } from '@/store/reelsSearchStore';
 
 interface ReelsSearchBarProps {
@@ -14,13 +15,14 @@ interface ReelsSearchBarProps {
 
 /**
  * Reels' own search — rendered inside the shared dashboard Header (top
- * navbar) only while /dashboard/reels is mounted, in the same slot the
+ * navbar) only while /watch/reels is mounted, in the same slot the
  * global search normally occupies there (which stays suppressed on this
  * route via Header's existing searchDisabled prop). All state/actions come
  * from useReelsSearchStore, which ReelsFeed keeps in sync — this component
  * owns no search logic itself, purely presentation.
  */
 export function ReelsSearchBar({ floating = false }: ReelsSearchBarProps) {
+  const t = useTranslations();
   const { query, results, loading, error, hasMore, showResults, setQuery, submitSearch, clear, loadMore, retry, selectResult } =
     useReelsSearchStore();
   const [isOpen, setIsOpen] = useState(false);
@@ -61,7 +63,7 @@ export function ReelsSearchBar({ floating = false }: ReelsSearchBarProps) {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search reels..."
+          placeholder={t('search.placeholderReels')}
           aria-label="Search reels"
           autoComplete="off"
           autoFocus={floating}
@@ -111,12 +113,12 @@ export function ReelsSearchBar({ floating = false }: ReelsSearchBarProps) {
                 className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[color:var(--surface-hover)] px-3 py-1.5 text-xs font-semibold text-[color:var(--foreground)] transition-colors hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <RotateCcw size={12} />
-                Retry
+                {t('common.retry')}
               </button>
             </div>
           ) : (
             <>
-              <p className="px-4 pb-1 pt-3 text-[10px] font-bold uppercase tracking-widest text-[color:var(--muted-foreground)]">Videos</p>
+              <p className="px-4 pb-1 pt-3 text-[10px] font-bold uppercase tracking-widest text-[color:var(--muted-foreground)]">{t('search.videos')}</p>
               <ul>
                 {results.map((video) => (
                   <li key={video.id}>
@@ -146,7 +148,7 @@ export function ReelsSearchBar({ floating = false }: ReelsSearchBarProps) {
                     disabled={loading}
                     className="cursor-pointer text-[11px] font-bold text-[color:var(--foreground)] hover:opacity-75 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Retry
+                    {t('common.retry')}
                   </button>
                 </div>
               )}

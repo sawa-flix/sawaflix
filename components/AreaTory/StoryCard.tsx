@@ -6,8 +6,9 @@ import Image from 'next/image';
 import { Eye, MessageSquare, Clock, ArrowUpRight } from 'lucide-react';
 import { urlFor } from '@/lib/sanity/client';
 import { formatCount } from '@/utils/formatCount';
-import { useTranslations } from '@/lib/i18n/TranslationProvider';
-import { getLocalizedField } from '@/lib/sanity/localization';
+import { useLocale, useTranslations } from 'next-intl';
+import { getLocalizedField, needsDynamicTranslation, type Locale } from '@/lib/sanity/localization';
+import { DynamicText } from '@/components/common/DynamicText';
 
 export interface StoryItem {
   _id: string;
@@ -52,11 +53,13 @@ interface StoryCardProps {
 
 export default function StoryCard({ story, index = 0, stats }: StoryCardProps) {
   const [imgError, setImgError] = useState(false);
-  const { t, locale } = useTranslations();
+  const t = useTranslations();
+  const locale = useLocale() as Locale;
 
   // Get localized content
   const title = getLocalizedField(story.title, locale);
   const excerpt = getLocalizedField(story.excerpt, locale);
+  const titleNeedsTranslation = needsDynamicTranslation(story.title, locale);
   const categoryTitle = getLocalizedField(story.category?.title, locale) || t('stories.story');
 
   // Determine image URL
@@ -94,7 +97,7 @@ export default function StoryCard({ story, index = 0, stats }: StoryCardProps) {
 
   return (
     <Link
-      href={`/dashboard/blogs/${slugTarget}`}
+      href={`/watch/blogs/${slugTarget}`}
       className="group relative flex-shrink-0 w-[270px] sm:w-[300px] md:w-[320px] bg-[color:var(--surface)] hover:bg-[color:var(--surface-hover)] border border-[color:var(--border)] hover:border-[color:var(--border)] rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 shadow-[0_1px_3px_rgba(15,15,15,0.06)] hover:shadow-[0_8px_18px_rgba(15,15,15,0.08)] flex flex-col snap-start cursor-pointer select-none"
     >
       {/* Thumbnail Area */}
@@ -130,7 +133,7 @@ export default function StoryCard({ story, index = 0, stats }: StoryCardProps) {
         <div>
           {/* Title */}
           <h3 className="text-sm sm:text-[15px] font-bold text-[color:var(--foreground)] leading-snug line-clamp-2 group-hover:text-[color:var(--primary)] transition-colors mb-2">
-            {title}
+            {titleNeedsTranslation ? <DynamicText text={title} /> : title}
           </h3>
 
           {/* Published relative time */}

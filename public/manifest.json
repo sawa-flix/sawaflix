@@ -2,7 +2,7 @@
   "name": "sawaFlix",
   "short_name": "sawaFlix",
   "description": "Experience authentic Cameroonian music, movies, reels, and culture on SawaFlix.",
-  "start_url": "/dashboard",
+  "start_url": "/watch",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -88,17 +88,17 @@
   "shortcuts": [
     {
       "name": "Dashboard",
-      "url": "/dashboard",
+      "url": "/watch",
       "icons": [{ "src": "/logos_and_pwas/favicon-32x32.png", "sizes": "32x32" }]
     },
     {
       "name": "Reels",
-      "url": "/dashboard/reels",
+      "url": "/watch/reels",
       "icons": [{ "src": "/logos_and_pwas/favicon-32x32.png", "sizes": "32x32" }]
     },
     {
       "name": "Music",
-      "url": "/dashboard/music",
+      "url": "/watch/music",
       "icons": [{ "src": "/logos_and_pwas/favicon-32x32.png", "sizes": "32x32" }]
     }
   ]

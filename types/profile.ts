@@ -1,5 +1,5 @@
 /**
- * Shared shape both /dashboard/profile and /creator/[username] normalize
+ * Shared shape both /watch/profile and /creator/[username] normalize
  * into before handing data to the shared components/profile/* components.
  * Each route fetches from its own appropriate source (Supabase directly for
  * the dashboard route, the external backend for the public creator route)

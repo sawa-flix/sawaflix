@@ -8,7 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     '',
     '/sign-up',
-    '/dashboard/blogs',
+    '/watch/blogs',
     '/artistpage',
     '/home',
   ].map((route) => ({
@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const slugs = await sanityFetch(`*[_type == "story"]{ "slug": slug.current, _updatedAt }`);
     if (slugs) {
       blogRoutes = slugs.map((item: any) => ({
-        url: `${baseUrl}/dashboard/blogs/${item.slug}`,
+        url: `${baseUrl}/watch/blogs/${item.slug}`,
         lastModified: new Date(item._updatedAt || new Date()),
         changeFrequency: 'weekly' as const,
         priority: 0.6,

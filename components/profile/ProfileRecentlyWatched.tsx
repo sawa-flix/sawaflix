@@ -89,7 +89,7 @@ export function ProfileRecentlyWatched({ items }: ProfileRecentlyWatchedProps) {
         </div>
 
         <Link
-          href="/dashboard/movie"
+          href="/watch/movie"
           className="text-[11px] sm:text-xs font-bold text-[#CE1126] hover:text-red-400 flex items-center gap-0.5 transition-colors group"
         >
           <span>View all</span>
@@ -106,7 +106,7 @@ export function ProfileRecentlyWatched({ items }: ProfileRecentlyWatchedProps) {
           {movies.map((movie) => (
             <Link
               key={movie.id}
-              href={`/dashboard/video/${movie.id}`}
+              href={`/watch/video/${movie.id}`}
               className="group/card flex-none w-[125px] sm:w-[155px] md:w-[175px] snap-start space-y-1.5 cursor-pointer"
             >
               {/* Poster Card */}

@@ -131,7 +131,7 @@ export default function UserDropdown({ profile }) {
             </Link>
 
             <Link
-              href="/dashboard/blogs"
+              href="/watch/blogs"
               className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors group"
               onClick={() => setIsOpen(false)}
             >
@@ -159,7 +159,7 @@ export default function UserDropdown({ profile }) {
             </Link>
 
             <Link
-              href="/dashboard/support"
+              href="/watch/support"
               className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors group"
               onClick={() => setIsOpen(false)}
             >

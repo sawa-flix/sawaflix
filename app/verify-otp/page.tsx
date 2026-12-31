@@ -119,7 +119,7 @@ const VerifyOtpPageContent = () => {
       if (res.ok) {
         setMessage({ type: 'success', text: data.message || 'Account verified! Redirecting...' });
         setTimeout(() => {
-          router.push(data.redirectTo || (data.pendingReview ? '/creator/pending' : '/dashboard'));
+          router.push(data.redirectTo || (data.pendingReview ? '/creator/pending' : '/watch'));
         }, 2000);
       } else {
         setMessage({ type: 'error', text: data.error || 'Invalid or expired code.' });

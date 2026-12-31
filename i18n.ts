@@ -1,18 +1,21 @@
-import { notFound } from 'next/navigation';
 import { getRequestConfig } from 'next-intl/server';
+import { cookies } from 'next/headers';
 
 // Can be imported from a shared config
 export const locales = ['en', 'fr'] as const;
 export type Locale = (typeof locales)[number];
+export const defaultLocale: Locale = 'en';
 
-export default getRequestConfig(async ({ locale }) => {
-  // Validate that the incoming `locale` parameter is valid
-  if (!locales.includes(locale as Locale)) notFound();
+export default getRequestConfig(async () => {
+  const cookieStore = await cookies();
+  const cookieLocale = cookieStore.get('NEXT_LOCALE')?.value;
+  const locale = (locales as readonly string[]).includes(cookieLocale ?? '')
+    ? (cookieLocale as Locale)
+    : defaultLocale;
 
   return {
-    // next-intl v4 requires the resolved locale back in the config object —
-    // previously omitted here, which is what broke the typecheck/build.
     locale,
+    timeZone: 'Africa/Douala',
     messages: (await import(`./messages/${locale}.json`)).default
   };
 });

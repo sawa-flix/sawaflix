@@ -5,7 +5,8 @@ import { Loader2 } from 'lucide-react';
 import StoryHorizontalRow from './StoryHorizontalRow';
 import { StoryItem } from './StoryCard';
 import { getStories, getCategories } from '@/lib/sanity/queries';
-import { useTranslations } from '@/lib/i18n/TranslationProvider';
+import { useLocale, useTranslations } from 'next-intl';
+import { getLocalizedField, type Locale } from '@/lib/sanity/localization';
 
 interface CategoryItem {
   _id: string;
@@ -15,7 +16,8 @@ interface CategoryItem {
 }
 
 export default function StoryGrid() {
-  const { t } = useTranslations();
+  const t = useTranslations();
+  const locale = useLocale() as Locale;
   const [stories, setStories] = useState<StoryItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('for-you');
@@ -99,7 +101,7 @@ export default function StoryGrid() {
 
   // Merge categories from Sanity with any extra categories present in stories
   const allCategoryPills = useMemo(() => {
-    const list = [{ id: 'for-you', label: 'For You', slug: 'for-you' }];
+    const list = [{ id: 'for-you', label: t('stories.forYou'), slug: 'for-you' }];
     const seen = new Set(['for-you']);
 
     // Add preset pills first if matching categories exist
@@ -112,9 +114,7 @@ export default function StoryGrid() {
 
     // Add any dynamic categories from Sanity
     categories.forEach((cat) => {
-      const catTitleStr = typeof cat.title === 'object'
-        ? ((cat.title as any)?.en || (cat.title as any)?.fr || '')
-        : (cat.title || '');
+      const catTitleStr = getLocalizedField(cat.title, locale);
       const slug = cat.slug?.current || catTitleStr.toLowerCase();
       if (!seen.has(slug)) {
         seen.add(slug);
@@ -123,7 +123,7 @@ export default function StoryGrid() {
     });
 
     return list;
-  }, [categories]);
+  }, [categories, locale, t, PRESET_PILLS]);
 
   // Group stories by category
   const categorizedStories = useMemo(() => {
@@ -142,9 +142,8 @@ export default function StoryGrid() {
         map[catSlug].stories.push(story);
       } else if (catSlug) {
         const catTitle = story.category?.title;
-        const catTitleStr = typeof catTitle === 'object'
-          ? (catTitle?.en || catTitle?.fr || catSlug.charAt(0).toUpperCase() + catSlug.slice(1))
-          : (catTitle || catSlug.charAt(0).toUpperCase() + catSlug.slice(1));
+        const localizedCatTitle = getLocalizedField(catTitle, locale);
+        const catTitleStr = localizedCatTitle || catSlug.charAt(0).toUpperCase() + catSlug.slice(1);
         if (!map[catSlug]) {
           map[catSlug] = {
             title: catTitleStr,
@@ -156,7 +155,7 @@ export default function StoryGrid() {
     });
 
     return map;
-  }, [stories, t]);
+  }, [stories, t, locale]);
 
   // Handle pill click
   const handlePillClick = (slug: string) => {

@@ -4,7 +4,7 @@
  * OfflineBanner — Network-state supervisor component.
  *
  * - When ONLINE: hides itself and triggers background video pre-fetching.
- * - When OFFLINE: shows a prominent banner directing users to /dashboard/downloads
+ * - When OFFLINE: shows a prominent banner directing users to /watch/downloads
  *   where their pre-cached videos are ready to play.
  */
 
@@ -92,7 +92,7 @@ export default function OfflineBanner() {
 
                     <div className="flex items-center gap-2 shrink-0">
                         <Link
-                            href="/dashboard/downloads"
+                            href="/watch/downloads"
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-colors"
                         >
                             <Download size={12} />

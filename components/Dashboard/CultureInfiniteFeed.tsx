@@ -273,7 +273,7 @@ export default function CultureInfiniteFeed({ activeCategory = 'all' }: CultureI
       return;
     }
     stashReelForHandoff(video);
-    router.push(`/dashboard/reels?id=${video.id}`);
+    router.push(`/watch/reels?id=${video.id}`);
   };
 
   return (

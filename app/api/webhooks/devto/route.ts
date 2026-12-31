@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     const title = article.title || rawBody.title || 'New Blog Post';
     const excerpt = article.description || article.summary || rawBody.description || 'Check out our latest blog post on SawaFlix!';
     const slug = article.slug || article.path?.replace(/^\/[^/]+\//, '') || article.id?.toString() || '';
-    const devUrl = article.url || article.canonical_url || (slug ? `/dashboard/blogs/${slug}` : '/dashboard/blogs');
+    const devUrl = article.url || article.canonical_url || (slug ? `/watch/blogs/${slug}` : '/watch/blogs');
     const coverImage = article.cover_image || article.social_image || article.main_image || rawBody.cover_image || null;
     const authorName = article.user?.name || article.user?.username || rawBody.author?.name || 'Dev.to Community';
     const authorAvatar = article.user?.profile_image || article.user?.profile_image_90 || rawBody.author?.avatar || null;
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
         const payload = {
           title: `New Article: ${title}`,
           body: excerpt,
-          url: slug ? `/dashboard/blogs/${slug}` : devUrl,
+          url: slug ? `/watch/blogs/${slug}` : devUrl,
         };
 
         const host = req.headers.get('host') || 'www.sawaflix.com';

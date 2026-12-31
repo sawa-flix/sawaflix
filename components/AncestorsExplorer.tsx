@@ -85,7 +85,7 @@ export default function AncestorsExplorer() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className={`fixed ${pathname === '/dashboard/sawai' ? 'bottom-40' : 'bottom-24'} right-3 z-[9800] flex h-[min(620px,calc(100dvh-8rem))] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/95 text-[color:var(--foreground)] shadow-[0_24px_80px_rgba(0,0,0,0.3)] backdrop-blur-2xl sm:right-6 sm:w-[430px]`}
+            className={`fixed ${pathname === '/watch/sawai' ? 'bottom-40' : 'bottom-24'} right-3 z-[9800] flex h-[min(620px,calc(100dvh-8rem))] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/95 text-[color:var(--foreground)] shadow-[0_24px_80px_rgba(0,0,0,0.3)] backdrop-blur-2xl sm:right-6 sm:w-[430px]`}
           >
             <header className="flex items-start justify-between gap-4 border-b border-[color:var(--border)] px-5 py-4">
               <div>
@@ -169,7 +169,7 @@ export default function AncestorsExplorer() {
         )}
       </AnimatePresence>
 
-      <motion.button type="button" onClick={() => setOpen((current) => !current)} whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} aria-label={open ? 'Close ancestor stories' : 'Talk with your ancestors'} aria-expanded={open} className={`fixed ${pathname === '/dashboard/sawai' ? 'bottom-24' : 'bottom-5'} right-4 z-[9810] flex h-12 items-center gap-2.5 rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/95 px-4 text-xs font-extrabold text-[color:var(--foreground)] shadow-[0_12px_35px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:right-6`}>
+      <motion.button type="button" onClick={() => setOpen((current) => !current)} whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} aria-label={open ? 'Close ancestor stories' : 'Talk with your ancestors'} aria-expanded={open} className={`fixed ${pathname === '/watch/sawai' ? 'bottom-24' : 'bottom-5'} right-4 z-[9810] flex h-12 items-center gap-2.5 rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]/95 px-4 text-xs font-extrabold text-[color:var(--foreground)] shadow-[0_12px_35px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:right-6`}>
         <span className="grid h-7 w-7 place-items-center rounded-full border border-[color:var(--border)] bg-[color:var(--background)]"><Landmark className="h-3.5 w-3.5" /></span>
         <span className="hidden min-[430px]:inline">Talk with your ancestors</span><span className="min-[430px]:hidden">Ancestors</span>
       </motion.button>

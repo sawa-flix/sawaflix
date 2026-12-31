@@ -30,11 +30,11 @@ export async function GET(request) {
     if (errorParam || errorDescription) {
       console.error('🔴 Auth callback received error from provider:', errorParam, errorDescription)
       const message = errorDescription || errorParam || 'google_auth_failed'
-      return NextResponse.redirect(new URL(`/dashboard?error=${encodeURIComponent(message)}`, request.url))
+      return NextResponse.redirect(new URL(`/watch?error=${encodeURIComponent(message)}`, request.url))
     }
 
     if (!supabaseUrl || !supabaseAnonKey) {
-      return NextResponse.redirect(new URL('/dashboard?error=auth_config_missing', request.url))
+      return NextResponse.redirect(new URL('/watch?error=auth_config_missing', request.url))
     }
 
     const cookieStore = await cookies()
@@ -103,7 +103,7 @@ export async function GET(request) {
     // ── STEP 1: Require a code ─────────────────────────────────────────────
     if (!code) {
       if (isDev) console.log('🔴 No code in callback URL')
-      return redirectWithCookies('/dashboard')
+      return redirectWithCookies('/watch')
     }
 
     // ── STEP 2: Password reset → /update-password ──────────────────────────
@@ -126,7 +126,7 @@ export async function GET(request) {
       if (exchangeError || !session?.user) {
         console.error('🔴 Exchange failed:', exchangeError?.message || 'No session')
         const errMsg = exchangeError?.message || 'auth_failed'
-        return redirectWithCookies(`/dashboard?error=${encodeURIComponent(errMsg)}`)
+        return redirectWithCookies(`/watch?error=${encodeURIComponent(errMsg)}`)
       }
 
       let user = session.user
@@ -284,18 +284,18 @@ export async function GET(request) {
         console.log('🟡 Skipping backend token sync — no Google provider token on this exchange')
       }
 
-      const redirectTarget = isFirstOAuthUser ? '/dashboard?welcome=oauth' : '/dashboard'
+      const redirectTarget = isFirstOAuthUser ? '/watch?welcome=oauth' : '/watch'
       if (isDev) console.log('🟢 Redirecting to:', redirectTarget)
 
       return redirectWithCookies(redirectTarget)
 
     } catch (exchangeErr) {
       console.error('🔴 Exchange exception:', exchangeErr)
-      return redirectWithCookies('/dashboard?error=auth_failed')
+      return redirectWithCookies('/watch?error=auth_failed')
     }
 
   } catch (topErr) {
     console.error('🔴 CALLBACK TOP-LEVEL ERROR:', topErr)
-    return NextResponse.redirect(new URL('/dashboard?error=callback_error', request.url))
+    return NextResponse.redirect(new URL('/watch?error=callback_error', request.url))
   }
 }

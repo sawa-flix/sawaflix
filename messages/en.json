@@ -19,19 +19,35 @@
   },
   "search": {
     "placeholder": "Search movies, videos, stories...",
+    "placeholderReels": "Search reels...",
     "noResults": "No results found",
-    "searching": "Searching..."
+    "searching": "Searching...",
+    "videos": "Videos"
   },
   "movies": {
     "featured": "Featured",
     "trending": "Trending",
     "recommended": "Recommended for you",
+    "recommendedLabel": "Recommended",
+    "forYou": "For you",
+    "browseAll": "Browse all",
+    "pickUpWhereLeftOff": "Pick up where you left off",
     "continueWatching": "Continue watching",
     "watchNow": "Watch now",
     "addToList": "Add to list",
     "similar": "Similar titles",
     "episodes": "Episodes",
-    "seasons": "Seasons"
+    "seasons": "Seasons",
+    "year": "Year",
+    "duration": "Duration",
+    "country": "Country",
+    "rating": "Rating",
+    "director": "Director",
+    "writer": "Writer",
+    "cast": "Cast",
+    "language": "Language",
+    "episodeCount": "{count, plural, one {# episode} other {# episodes}}",
+    "series": "Series"
   },
   "common": {
     "loading": "Loading...",
@@ -46,7 +62,44 @@
     "like": "Like",
     "comment": "Comment",
     "views": "views",
-    "likes": "likes"
+    "likes": "likes",
+    "viewAll": "View all",
+    "back": "Back",
+    "videoCount": "{count, plural, one {# video} other {# videos}}",
+    "reply": "Reply",
+    "noVideosYet": "No videos yet",
+    "preparingNextVibe": "Preparing your next vibe"
+  },
+  "tabs": {
+    "forYou": "For You",
+    "news": "News",
+    "music": "Music",
+    "comedy": "Comedy",
+    "tourism": "Tourism",
+    "heritage": "Heritage",
+    "culture": "Culture",
+    "cinema": "Cinema",
+    "announcement": "Announcement",
+    "reels": "Reels"
+  },
+  "home": {
+    "searchResultsFor": "Search results for \"{query}\"",
+    "reelsSectionTitle": "Reels",
+    "newsAndComedy": "News & Comedy",
+    "collectionsTitle": "SawaFlix Collections",
+    "collectionsSubtitle": "Curated runs of videos worth watching back to back.",
+    "moreCollectionsTitle": "More SawaFlix Collections",
+    "collectionNotFound": "Collection not found",
+    "collectionNotFoundDescription": "This collection may have been unpublished or removed.",
+    "upNext": "Up next",
+    "whyTitle1": "Culture, preserved",
+    "whyText1": "Stories, kingdoms and traditions from every region of Cameroon, told by the people who live them.",
+    "whyTitle2": "Built for here",
+    "whyText2": "Light, fast, and friendly on everyday data plans — no need for premium bandwidth to enjoy SawaFlix.",
+    "whyTitle3": "Always something new",
+    "whyText3": "Fresh movies, music and reels from local creators, added regularly — there is always more to discover.",
+    "aboutTitle": "About SawaFlix",
+    "aboutBody": "SawaFlix is Cameroon's home for local movies, music, reels, and culture — a streaming platform built by and for Cameroonians. From Grassfields kingdom histories to the latest comedy reels out of Douala and Yaoundé, SawaFlix brings Cameroonian storytelling, music, and entertainment to one place, made to run smoothly on everyday mobile data. Whether you're catching up on trending reels or discovering a new local movie, SawaFlix is where Cameroon watches, listens, and connects."
   },
   "stories": {
     "forYou": "For You",
@@ -77,6 +130,15 @@
     "announcementsSubtitle": "Official announcements, community updates, and creator programs.",
     "loading": "Loading stories from Area Tory...",
     "noStories": "No stories available",
-    "noStoriesDescription": "Stories will appear here once published from the admin panel."
+    "noStoriesDescription": "Stories will appear here once published from the admin panel.",
+    "relatedStories": "Related stories",
+    "storyNotFound": "Story not found",
+    "storyNotFoundDescription": "This story may have been moved or deleted.",
+    "backToStories": "Back to stories",
+    "videoHighlight": "Video Highlight",
+    "initializingVideo": "Initializing Video",
+    "featured": "Featured",
+    "exploreLatestStories": "Explore our latest stories",
+    "storiesLabel": "Stories"
   }
 }

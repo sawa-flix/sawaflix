@@ -9,6 +9,9 @@ import NotificationPrompt from '@/components/NotificationPrompt';
 import GoogleAuthProvider from '@/components/providers/GoogleAuthProvider';
 import SawaBot from '@/components/ChatBot/SawaBot';
 import ThemeProvider from '@/components/ThemeProvider';
+import { LocaleProvider } from '@/components/providers/LocaleProvider';
+import { getLocale, getMessages } from 'next-intl/server';
+import type { Locale } from '@/i18n';
 
 const ADMIN_MEDIA_ORIGIN = (() => {
   try {
@@ -124,13 +127,16 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{
           __html: `(function(){try{var key='theme';var saved=localStorage.getItem(key);if(saved==='light'||saved==='dark'){document.documentElement.setAttribute('data-theme',saved);document.documentElement.style.colorScheme=saved;return;}var hasAuthCookie=document.cookie.split('; ').some(function(cookie){return /^sb-[^=]+-auth-token(?:\.\d+)?=/.test(cookie);});var theme=hasAuthCookie?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):'light';localStorage.setItem(key, theme);document.documentElement.setAttribute('data-theme', theme);document.documentElement.style.colorScheme=theme;}catch(e){}})();`
@@ -139,7 +145,6 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://i.ibb.co" />
         <link rel="preconnect" href={ADMIN_MEDIA_ORIGIN} crossOrigin="anonymous" />
         <link rel="dns-prefetch" href={ADMIN_MEDIA_ORIGIN} />
-        <link rel="preload" href="/logos_and_pwas/sawai.svg" as="image" type="image/svg+xml" fetchPriority="high" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/logos_and_pwas/apple-touch-icon.png" />
         <meta name="theme-color" content="#FFFFFF" />
@@ -158,6 +163,7 @@ export default function RootLayout({
         }} />
       </head>
       <body suppressHydrationWarning>
+        <LocaleProvider initialLocale={locale as Locale} initialMessages={messages}>
         <ThemeProvider>
           <PWASplashScreen />
           <style dangerouslySetInnerHTML={{__html: `
@@ -181,6 +187,7 @@ export default function RootLayout({
             <SawaBot />
           </GoogleAuthProvider>
         </ThemeProvider>
+        </LocaleProvider>
       </body>
     </html>
   )

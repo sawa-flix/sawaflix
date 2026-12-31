@@ -19,19 +19,35 @@
   },
   "search": {
     "placeholder": "Rechercher des films, vidéos, histoires...",
+    "placeholderReels": "Rechercher des reels...",
     "noResults": "Aucun résultat trouvé",
-    "searching": "Recherche en cours..."
+    "searching": "Recherche en cours...",
+    "videos": "Vidéos"
   },
   "movies": {
     "featured": "En vedette",
     "trending": "Tendances",
     "recommended": "Recommandé pour vous",
+    "recommendedLabel": "Recommandé",
+    "forYou": "Pour vous",
+    "browseAll": "Tout parcourir",
+    "pickUpWhereLeftOff": "Reprendre où vous en étiez",
     "continueWatching": "Continuer à regarder",
     "watchNow": "Regarder maintenant",
     "addToList": "Ajouter à la liste",
     "similar": "Titres similaires",
     "episodes": "Épisodes",
-    "seasons": "Saisons"
+    "seasons": "Saisons",
+    "year": "Année",
+    "duration": "Durée",
+    "country": "Pays",
+    "rating": "Classification",
+    "director": "Réalisateur",
+    "writer": "Scénariste",
+    "cast": "Distribution",
+    "language": "Langue",
+    "episodeCount": "{count, plural, one {# épisode} other {# épisodes}}",
+    "series": "Série"
   },
   "common": {
     "loading": "Chargement...",
@@ -46,7 +62,44 @@
     "like": "Aimer",
     "comment": "Commenter",
     "views": "vues",
-    "likes": "j'aime"
+    "likes": "j'aime",
+    "viewAll": "Tout voir",
+    "back": "Retour",
+    "videoCount": "{count, plural, one {# vidéo} other {# vidéos}}",
+    "reply": "Répondre",
+    "noVideosYet": "Aucune vidéo pour le moment",
+    "preparingNextVibe": "Préparation de votre prochaine ambiance"
+  },
+  "tabs": {
+    "forYou": "Pour Vous",
+    "news": "Actualités",
+    "music": "Musique",
+    "comedy": "Comédie",
+    "tourism": "Tourisme",
+    "heritage": "Patrimoine",
+    "culture": "Culture",
+    "cinema": "Cinéma",
+    "announcement": "Annonce",
+    "reels": "Reels"
+  },
+  "home": {
+    "searchResultsFor": "Résultats de recherche pour \"{query}\"",
+    "reelsSectionTitle": "Reels",
+    "collectionsTitle": "Collections SawaFlix",
+    "collectionsSubtitle": "Des séries de vidéos à regarder d'une traite.",
+    "moreCollectionsTitle": "Plus de Collections SawaFlix",
+    "collectionNotFound": "Collection introuvable",
+    "collectionNotFoundDescription": "Cette collection a peut-être été dépubliée ou supprimée.",
+    "upNext": "À suivre",
+    "newsAndComedy": "Actualités & Comédie",
+    "whyTitle1": "La culture, préservée",
+    "whyText1": "Des histoires, royaumes et traditions de chaque région du Cameroun, racontés par ceux qui les vivent.",
+    "whyTitle2": "Conçu pour ici",
+    "whyText2": "Léger, rapide et adapté aux forfaits data du quotidien — pas besoin d'une connexion premium pour profiter de SawaFlix.",
+    "whyTitle3": "Toujours du nouveau",
+    "whyText3": "Nouveaux films, musiques et reels de créateurs locaux, ajoutés régulièrement — il y a toujours plus à découvrir.",
+    "aboutTitle": "À propos de SawaFlix",
+    "aboutBody": "SawaFlix est la maison camerounaise des films, musiques, reels et de la culture locale — une plateforme de streaming conçue par et pour les Camerounais. Des histoires royales des Grassfields aux derniers reels comiques de Douala et Yaoundé, SawaFlix rassemble en un seul endroit les récits, la musique et le divertissement camerounais, pensé pour fonctionner sans accroc avec les forfaits data du quotidien. Que vous suiviez les reels tendance ou découvriez un nouveau film local, SawaFlix est l'endroit où le Cameroun regarde, écoute et se connecte."
   },
   "stories": {
     "forYou": "Pour Vous",
@@ -77,6 +130,15 @@
     "announcementsSubtitle": "Annonces officielles, mises à jour de la communauté et programmes pour créateurs.",
     "loading": "Chargement des histoires d'Area Tory...",
     "noStories": "Aucune histoire disponible",
-    "noStoriesDescription": "Les histoires apparaîtront ici une fois publiées depuis le panneau d'administration."
+    "noStoriesDescription": "Les histoires apparaîtront ici une fois publiées depuis le panneau d'administration.",
+    "relatedStories": "Histoires similaires",
+    "storyNotFound": "Histoire introuvable",
+    "storyNotFoundDescription": "Cette histoire a peut-être été déplacée ou supprimée.",
+    "backToStories": "Retour aux histoires",
+    "videoHighlight": "Vidéo à la une",
+    "initializingVideo": "Initialisation de la vidéo",
+    "featured": "À la une",
+    "exploreLatestStories": "Découvrez nos dernières histoires",
+    "storiesLabel": "Histoires"
   }
 }

@@ -27,8 +27,8 @@ export default function Navbar() {
   // Updated hrefs to match section IDs for scrolling
   const navLinks = [
     { name: "Home", href: "#home" },
-    { name: "Explore", href: "/dashboard" },
-    { name: "Area Tory", href: "/dashboard/blogs" },
+    { name: "Explore", href: "/watch" },
+    { name: "Area Tory", href: "/watch/blogs" },
   ];
 
   return (
@@ -119,7 +119,7 @@ export default function Navbar() {
               ))}
               <div className="flex flex-col gap-3 mt-6">
                 <Link
-                  href="/dashboard"
+                  href="/watch"
                   className="w-full rounded-lg border border-white/50 bg-white/95 px-4 py-2.5 text-center font-bold text-[#171326] transition-colors hover:bg-white"
                   onClick={() => setIsOpen(false)}
                 >

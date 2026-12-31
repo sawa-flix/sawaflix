@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Play, Star, Globe, Users, Calendar, Volume2 } from 'lucide-react';
 import { MovieEpisodeGuide } from './MovieEpisodeGuide';
 import { RightSidebarContentProps } from './types';
+import { DynamicText } from '@/components/common/DynamicText';
 
 /**
  * RightSidebarContent Component
@@ -68,9 +69,11 @@ export const RightSidebarContent: React.FC<RightSidebarContentProps> = ({
       </div>
 
       {/* Movie Title and Rating */}
-      <h2 className="text-lg lg:text-xl font-bold text-[color:var(--foreground)] mb-2 line-clamp-2">
-        {movie.title}
-      </h2>
+      <DynamicText
+        as="h2"
+        className="text-lg lg:text-xl font-bold text-[color:var(--foreground)] mb-2 line-clamp-2"
+        text={movie.title}
+      />
       <div className="flex items-center gap-2 mb-4 text-sm">
         <div className="flex items-center gap-1 bg-[#FCD116]/20 text-[#FCD116] px-2 py-1 rounded">
           <Star size={14} fill="currentColor" />
@@ -82,7 +85,7 @@ export const RightSidebarContent: React.FC<RightSidebarContentProps> = ({
 
       {/* Description */}
       <p className="text-xs lg:text-sm text-[color:var(--foreground-secondary)] mb-4 line-clamp-3">
-        {movie.description}
+        <DynamicText text={movie.description} />
       </p>
 
       <MovieEpisodeGuide
@@ -142,7 +145,7 @@ export const RightSidebarContent: React.FC<RightSidebarContentProps> = ({
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-[color:var(--foreground-secondary)] truncate group-hover:text-[color:var(--foreground)]">
-                  {m.title}
+                  <DynamicText text={m.title} />
                 </p>
                 <p className="text-[10px] text-[color:var(--muted-foreground)]">
                   {m.rating} ★ • {m.year}

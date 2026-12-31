@@ -6,11 +6,9 @@ import AreaToryHero from "@/components/AreaTory/AreaToryHero";
 import StoryGrid from "@/components/AreaTory/StoryGrid";
 import { Send, Bell, MessageSquare } from "lucide-react";
 import { CommentSidebarProvider } from '@/components/AreaTory/CommentSidebarContext';
-import { TranslationProvider } from '@/lib/i18n/TranslationProvider';
 
 export default function AreaToryPage() {
   return (
-    <TranslationProvider>
       <main className="min-h-screen bg-[#0B0E14] text-white overflow-hidden">
         <Navbar />
         
@@ -83,6 +81,5 @@ export default function AreaToryPage() {
       
       <Footer />
     </main>
-    </TranslationProvider>
   );
 }

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 const noop = () => {};
 
 interface ReelsMuteStore {
-  /** True only while /dashboard/reels's ReelsFeed is mounted — lets the
+  /** True only while /watch/reels's ReelsFeed is mounted — lets the
    * top navbar know whether to render the mute toggle at all. */
   active: boolean;
   isMuted: boolean;

@@ -2,6 +2,8 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import { LoaderCircle, Play, ChevronRight, ChevronLeft, Film, Search, TrendingUp, BookOpen, Video as VideoIcon, Heart, MessageCircle, Eye } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { DynamicText } from '@/components/common/DynamicText';
 
 import { MOVIES_DATA } from '../Movie/constants';
 import { fetchCuratedMovies } from '../Movie/movieApi';
@@ -15,18 +17,19 @@ import { useAuthModal } from '@/contexts/AuthModalContext';
 import { useHomeSearchStore } from '@/store/homeSearchStore';
 import { stashReelForHandoff } from '@/utils/reels/reelHandoff';
 import CultureInfiniteFeed from './CultureInfiniteFeed';
+import CollectionsSection from './CollectionsSection';
 import type { Video } from '@/types/youtube';
 
 const PILL_TABS = [
-  { id: 'all',          label: 'For You' },
-  { id: 'news',         label: 'News' },
-  { id: 'music',        label: 'Music' },
-  { id: 'comedy',       label: 'Comedy' },
-  { id: 'tourism',      label: 'Tourism' },
-  { id: 'heritage',     label: 'Heritage' },
-  { id: 'culture',      label: 'Culture' },
-  { id: 'cinema',       label: 'Cinema' },
-  { id: 'announcement', label: 'Announcement' }
+  { id: 'all' },
+  { id: 'news' },
+  { id: 'music' },
+  { id: 'comedy' },
+  { id: 'tourism' },
+  { id: 'heritage' },
+  { id: 'culture' },
+  { id: 'cinema' },
+  { id: 'announcement' }
 ];
 
 function formatCount(n: string | number | undefined): string {
@@ -143,7 +146,7 @@ function ReelPreviewCardItem({ reel, activeCategory }: { reel: Video; activeCate
   return (
     <Link
       key={reel.id}
-      href={`/dashboard/reels?cat=${encodeURIComponent(activeCategory)}&id=${encodeURIComponent(reel.id)}`}
+      href={`/watch/reels?cat=${encodeURIComponent(activeCategory)}&id=${encodeURIComponent(reel.id)}`}
       onClick={() => stashReelForHandoff(reel)}
       onPointerEnter={(event) => { if (canUseHover(event)) triggerPreview(); }}
       onPointerLeave={(event) => { if (canUseHover(event)) stopPreview(); }}
@@ -207,9 +210,11 @@ function ReelPreviewCardItem({ reel, activeCategory }: { reel: Video; activeCate
       </div>}
 
       <div className="absolute bottom-3 left-3 right-3 flex flex-col gap-1">
-        <h3 className="text-white text-sm font-bold line-clamp-2 leading-tight drop-shadow-md">
-          {reel.title}
-        </h3>
+        <DynamicText
+          as="h3"
+          className="text-white text-sm font-bold line-clamp-2 leading-tight drop-shadow-md"
+          text={reel.title}
+        />
         <p className="text-white/70 text-xs truncate">
           @{reel.channelTitle?.replace(/\s+/g, '_').toLowerCase() || 'sawaflix'}
         </p>
@@ -226,6 +231,7 @@ interface DashboardLandingProps {
 }
 
 export default function DashboardLanding({ onPlayReel, reels, activeCategory, onCategoryChange }: DashboardLandingProps) {
+  const t = useTranslations();
   const router = useRouter();
   const { isAuthenticated } = useAuthSession();
   const { openAuthModal } = useAuthModal();
@@ -304,7 +310,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
             description: c.description,
             image: c.cover_url || c.poster_url || c.banner_url || '',
             badge: 'SawaFlix Original',
-            action_url: `/dashboard/reels?id=${c.id}`
+            action_url: `/watch/reels?id=${c.id}`
           })));
         }
       } catch (sbErr) {}
@@ -336,7 +342,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
         subtitle: v.description || 'Watch now exclusively on SawaFlix',
         image,
         badge: 'SawaFlix Original',
-        targetUrl: v.action_url || `/dashboard/reels?id=${v.id || v._id}`
+        targetUrl: v.action_url || `/watch/reels?id=${v.id || v._id}`
       });
     });
 
@@ -358,7 +364,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
         subtitle: sExcerpt,
         image: imgUrl,
         badge: 'Area Tory Story',
-        targetUrl: `/dashboard/blogs/${s.slug?.current || s._id}`
+        targetUrl: `/watch/blogs/${s.slug?.current || s._id}`
       });
     });
 
@@ -388,7 +394,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
         subtitle: m.subtitle || 'Cameroonian cinema',
         image: m.image,
         badge: 'Trending movie',
-        targetUrl: `/dashboard/movie/${encodeURIComponent(m.id)}`,
+        targetUrl: `/watch/movie/${encodeURIComponent(m.id)}`,
         videoId: m.videoId,
       });
     });
@@ -411,7 +417,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
   const handleBannerClick = () => {
     if (!heroItem) return;
     if (heroItem.type === 'movie') {
-      router.push(heroItem.targetUrl || '/dashboard/movie');
+      router.push(heroItem.targetUrl || '/watch/movie');
       return;
     }
     if (!isAuthenticated) {
@@ -507,7 +513,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
 
 
   // Sample of the same feed, shown as a row of vertical reel cards linking
-  // into the real Reels page (/dashboard/reels?id=...) — deep-link support
+  // into the real Reels page (/watch/reels?id=...) — deep-link support
   // there jumps straight to the tapped video. When a home-page search has
   // results (see store/homeSearchStore.ts), this row shows those instead —
   // picking a card is a search result, still opening into the real Reels
@@ -562,16 +568,16 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
                 : 'bg-transparent text-[color:var(--muted-foreground)] hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--foreground)] border border-[color:var(--border)]'
             }`}
           >
-            {tab.label}
+            {t(`tabs.${tab.id === 'all' ? 'forYou' : tab.id}`)}
           </button>
         ))}
 
         {/* Reels navigates to its own page rather than filtering in-page content. */}
         <Link
-          href={`/dashboard/reels?cat=${encodeURIComponent(activeCategory)}`}
+          href={`/watch/reels?cat=${encodeURIComponent(activeCategory)}`}
           className="px-5 py-1.5 rounded-full text-sm font-medium tracking-tight transition-all duration-300 flex-shrink-0 bg-transparent text-[color:var(--muted-foreground)] hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--foreground)] border border-[color:var(--border)]"
         >
-          Reels
+          {t('tabs.reels')}
         </Link>
 
         {PILL_TABS.slice(1).map((tab, idx) => (
@@ -584,7 +590,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
                 : 'bg-transparent text-[color:var(--muted-foreground)] hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--foreground)] border border-[color:var(--border)]'
             }`}
           >
-            {tab.label}
+            {t(`tabs.${tab.id === 'all' ? 'forYou' : tab.id}`)}
           </button>
         ))}
       </div>
@@ -646,14 +652,16 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
 
             {/* Bottom-left movie title badge — intentionally white over image */}
             <div className="absolute bottom-4 left-4 z-10">
-              <span className="px-3 py-1 bg-black/50 backdrop-blur-md rounded-full text-white text-xs font-bold border border-white/10">
-                {heroItem.title}
-              </span>
+              <DynamicText
+                as="span"
+                className="px-3 py-1 bg-black/50 backdrop-blur-md rounded-full text-white text-xs font-bold border border-white/10 inline-block"
+                text={heroItem.title}
+              />
             </div>
           </section>
         )}
 
-        {/* ═══ Reels Preview — links into the real /dashboard/reels feed, or
+        {/* ═══ Reels Preview — links into the real /watch/reels feed, or
             a home-page search's results while one is active ═══ */}
         {reelsPreview.length > 0 && (
           <section>
@@ -663,10 +671,10 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
                   <Image src="/logos_and_pwas/loaderLogo.png" alt="" fill sizes="24px" className="object-contain" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--foreground)] tracking-tight">
-                  {homeSearchQuery ? `Search results for "${homeSearchQuery}"` : 'Reels'}
+                  {homeSearchQuery ? t('home.searchResultsFor', { query: homeSearchQuery }) : t('home.reelsSectionTitle')}
                 </h2>
               </div>
-              <Link href={`/dashboard/reels?cat=${encodeURIComponent(activeCategory)}`} className="text-[color:var(--primary)] text-sm font-bold hover:opacity-75 transition-opacity">View all</Link>
+              <Link href={`/watch/reels?cat=${encodeURIComponent(activeCategory)}`} className="text-[color:var(--primary)] text-sm font-bold hover:opacity-75 transition-opacity">{t('common.viewAll')}</Link>
             </div>
 
             <div className="relative group/slider">
@@ -693,15 +701,18 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
           </section>
         )}
 
+        {/* ═══ SawaFlix Collections ═══ */}
+        <CollectionsSection />
+
         {/* ═══ Long-Form Videos (News, Comedy, etc.) ═══ */}
         {longFormVideos.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Film className="w-5 h-5 text-[#CE1126]" />
-                <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--foreground)] tracking-tight">News & Comedy</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--foreground)] tracking-tight">{t('home.newsAndComedy')}</h2>
               </div>
-              <button onClick={() => onCategoryChange('news')} className="text-[#CE1126] text-sm font-bold hover:text-red-400 transition-colors">View all</button>
+              <button onClick={() => onCategoryChange('news')} className="text-[#CE1126] text-sm font-bold hover:text-red-400 transition-colors">{t('common.viewAll')}</button>
             </div>
 
             <div className="relative group/slider">
@@ -737,7 +748,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
                       </div>
                     </div>
                     <div className="flex flex-col gap-1 px-1">
-                      <h3 className="text-[color:var(--foreground)] text-sm font-bold truncate">{video.title}</h3>
+                      <DynamicText as="h3" className="text-[color:var(--foreground)] text-sm font-bold truncate" text={video.title} />
                       <p className="text-[color:var(--muted-foreground)] text-xs truncate">{video.channelTitle}</p>
                     </div>
                   </div>
@@ -757,8 +768,8 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
         <section>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 gap-4">
             <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--foreground)] tracking-tight">Top Stories</h2>
-              <p className="text-[color:var(--muted-foreground)] text-sm">Stay updated with what matters in our culture, community and country.</p>
+              <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--foreground)] tracking-tight">{t('stories.topStories')}</h2>
+              <p className="text-[color:var(--muted-foreground)] text-sm">{t('stories.topStoriesSubtitle')}</p>
             </div>
           </div>
 
@@ -851,7 +862,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
                       {/* Link overlay — triggers NProgress top loader */}
                       {isAuthenticated ? (
                         <Link
-                          href={`/dashboard/blogs/${story.slug?.current || story._id}`}
+                          href={`/watch/blogs/${story.slug?.current || story._id}`}
                           className="absolute inset-0 z-10"
                           aria-label={story.title}
                         />
@@ -913,9 +924,9 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Film className="w-5 h-5 text-amber-500" />
-              <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--foreground)] tracking-tight">Continue Watching</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-[color:var(--foreground)] tracking-tight">{t('movies.continueWatching')}</h2>
             </div>
-            <button onClick={() => onCategoryChange('cinema')} className="text-[#CE1126] text-sm font-bold hover:text-red-400 transition-colors">View all</button>
+            <button onClick={() => onCategoryChange('cinema')} className="text-[#CE1126] text-sm font-bold hover:text-red-400 transition-colors">{t('common.viewAll')}</button>
           </div>
 
           <div className="relative group/slider">
@@ -931,7 +942,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
                       openAuthModal('to watch movies');
                       return;
                     }
-                    router.push('/dashboard/movie');
+                    router.push('/watch/movie');
                   }}
                   className="relative w-[260px] sm:w-[300px] flex-shrink-0 snap-start flex flex-col gap-3 cursor-pointer group/card"
                 >
@@ -958,7 +969,7 @@ export default function DashboardLanding({ onPlayReel, reels, activeCategory, on
                   </div>
 
                   <div className="flex flex-col gap-1 px-1">
-                    <h3 className="text-[color:var(--foreground)] text-sm font-bold truncate group-hover/card:text-[color:var(--foreground)]/80 transition-colors">{movie.title}</h3>
+                    <DynamicText as="h3" className="text-[color:var(--foreground)] text-sm font-bold truncate group-hover/card:text-[color:var(--foreground)]/80 transition-colors" text={movie.title} />
                     <div className="flex items-center gap-2 text-[color:var(--muted-foreground)] text-xs">
                       <span>{movie.genres[0]}</span>
                       <span>•</span>

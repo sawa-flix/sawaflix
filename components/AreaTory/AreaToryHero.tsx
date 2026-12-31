@@ -6,6 +6,8 @@ import Link from "next/link";
 import { getFeaturedStory, getStoryCount, getBlogSettings, getTotalViews } from "@/lib/sanity/queries";
 import { urlFor } from "@/lib/sanity/client";
 import { motion } from "framer-motion";
+import { useLocale, useTranslations } from "next-intl";
+import { getLocalizedField, type Locale } from "@/lib/sanity/localization";
 
 interface FeaturedStory {
   _id: string;
@@ -24,6 +26,8 @@ interface BlogSettings {
 }
 
 export default function AreaToryHero() {
+  const t = useTranslations();
+  const locale = useLocale() as Locale;
   const [featured, setFeatured] = useState<FeaturedStory | null>(null);
   const [settings, setSettings] = useState<BlogSettings | null>(null);
   const [storyCount, setStoryCount] = useState(0);
@@ -169,14 +173,14 @@ export default function AreaToryHero() {
                 <span className="text-white font-bold text-base">
                   {totalViews > 0 ? formatCount(totalViews) : "12k+"}
                 </span>
-                <span className="text-gray-500 text-[9px] tracking-widest font-bold">Views</span>
+                <span className="text-gray-500 text-[9px] tracking-widest font-bold">{t('common.views')}</span>
               </div>
               <div className="w-[1px] h-6 bg-gray-800" />
               <div className="flex flex-col items-center md:items-start cursor-default">
                 <span className="text-white font-bold text-base">
                   {storyCount > 0 ? `${storyCount}` : "450"}
                 </span>
-                <span className="text-gray-500 text-[9px] tracking-widest font-bold">Stories</span>
+                <span className="text-gray-500 text-[9px] tracking-widest font-bold">{t('stories.storiesLabel')}</span>
               </div>
             </div>
           </div>
@@ -184,7 +188,7 @@ export default function AreaToryHero() {
 
         {/* Featured Story Preview — Dynamic */}
         <div className="hidden md:block relative group cursor-pointer">
-          <Link href={featured?.slug?.current ? `/dashboard/blogs/${featured.slug.current}` : "/dashboard/blogs"}>
+          <Link href={featured?.slug?.current ? `/watch/blogs/${featured.slug.current}` : "/watch/blogs"}>
             <div className="relative aspect-[16/9] w-full max-w-sm ml-auto bg-gray-900 rounded-2xl overflow-hidden border border-white/10 shadow-2xl transition-all duration-500 group-hover:border-red-600/30 group-hover:shadow-red-600/10">
               <div
                 className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
@@ -196,18 +200,10 @@ export default function AreaToryHero() {
                   className="inline-block px-2 py-0.5 text-white text-[9px] font-bold rounded-md mb-2 tracking-widest transition-transform group-hover:scale-105"
                   style={{ backgroundColor: featured?.category?.color || "#E50914" }}
                 >
-                  {loaded ? (
-                    typeof featured?.category?.title === 'object'
-                      ? (featured.category.title?.en || featured.category.title?.fr || "Featured")
-                      : (featured?.category?.title || "Featured")
-                  ) : "Loading..."}
+                  {loaded ? (getLocalizedField(featured?.category?.title, locale) || t('stories.featured')) : t('common.loading')}
                 </span>
                 <h3 className="text-lg font-bold text-white mb-1 leading-tight group-hover:text-red-500 transition-colors">
-                  {loaded ? (
-                    typeof featured?.title === 'object'
-                      ? (featured.title?.en || featured.title?.fr || "Explore our latest stories")
-                      : (featured?.title || "Explore our latest stories")
-                  ) : "Loading..."}
+                  {loaded ? (getLocalizedField(featured?.title, locale) || t('stories.exploreLatestStories')) : t('common.loading')}
                 </h3>
               </div>
             </div>
@@ -264,7 +260,7 @@ export default function AreaToryHero() {
               </p>
               
               <Link 
-                href="/dashboard/help"
+                href="/watch/help"
                 className="w-full py-2 bg-white/5 hover:bg-red-600 text-white rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all border border-white/5"
               >
                 Join the team

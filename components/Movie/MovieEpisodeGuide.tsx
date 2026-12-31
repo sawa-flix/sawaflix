@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Check, Play, Tv } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { Movie } from './types';
+import { DynamicText } from '@/components/common/DynamicText';
 
 interface MovieEpisodeGuideProps {
   movie: Movie;
@@ -13,6 +15,7 @@ interface MovieEpisodeGuideProps {
 }
 
 export function MovieEpisodeGuide({ movie, episodes, onSelectEpisode, onPlayEpisode }: MovieEpisodeGuideProps) {
+  const t = useTranslations();
   const seasons = useMemo(
     () => Array.from(new Set(episodes.map((episode) => episode.seasonNumber || 1))).sort((a, b) => a - b),
     [episodes]
@@ -29,9 +32,9 @@ export function MovieEpisodeGuide({ movie, episodes, onSelectEpisode, onPlayEpis
           <Tv size={16} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-[color:var(--foreground)]">{movie.seriesTitle || movie.title}</p>
+          <DynamicText as="p" className="truncate text-sm font-bold text-[color:var(--foreground)]" text={movie.seriesTitle || movie.title} />
           <p className="text-[11px] text-[color:var(--muted-foreground)]">
-            {episodes.length > 0 ? `${episodes.length} episode${episodes.length === 1 ? '' : 's'}` : 'Series'}
+            {episodes.length > 0 ? t('movies.episodeCount', { count: episodes.length }) : t('movies.series')}
           </p>
         </div>
       </div>
@@ -79,7 +82,7 @@ export function MovieEpisodeGuide({ movie, episodes, onSelectEpisode, onPlayEpis
                       S{String(episode.seasonNumber || 1).padStart(2, '0')} · {episodeLabel}
                     </span>
                     <span className="block truncate text-xs font-medium text-[color:var(--foreground)]">
-                      {episode.episodeTitle || episode.title}
+                      <DynamicText text={episode.episodeTitle || episode.title} />
                     </span>
                   </span>
                   {isCurrent && <Check size={14} className="shrink-0 text-[color:var(--foreground)]" />}
