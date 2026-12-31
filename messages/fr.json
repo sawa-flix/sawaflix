@@ -65,6 +65,7 @@
     "likes": "j'aime",
     "viewAll": "Tout voir",
     "back": "Retour",
+    "new": "Nouveau",
     "videoCount": "{count, plural, one {# vidéo} other {# vidéos}}",
     "reply": "Répondre",
     "noVideosYet": "Aucune vidéo pour le moment",

@@ -1,80 +1,102 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ListVideo, Play } from 'lucide-react';
+import { ListVideo, Play, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CollectionSummary } from '@/services/collectionsService';
 import { DynamicText } from '@/components/common/DynamicText';
+import { isCollectionWatched } from '@/lib/collections/watchedCollections';
 
 interface CollectionCardProps {
   collection: CollectionSummary;
   size?: 'default' | 'compact';
+  /** Fill the parent (a CSS grid cell) instead of a fixed width — for grid
+   * layouts like the /watch/series index page, as opposed to the fixed-width
+   * horizontal-scroll rows this card was originally built for. */
+  fluid?: boolean;
 }
 
 /** One "SawaFlix Collection" card — layered, accent-tinted stack with a
- * play affordance on hover. Shared between the home feed row and the
- * "More Collections" row on a collection's own detail page. */
-export function CollectionCard({ collection, size = 'default' }: CollectionCardProps) {
+ * play affordance on hover. Shared between the home feed row, the
+ * "More Collections" row on a detail page, and the /watch/series grid. */
+export function CollectionCard({ collection, size = 'default', fluid = false }: CollectionCardProps) {
   const t = useTranslations();
-  const width =
-    size === 'compact' ? 'w-[260px] sm:w-[300px]' : 'w-[300px] sm:w-[360px] lg:w-[400px]';
+  const [isNew, setIsNew] = useState(false);
+
+  useEffect(() => {
+    setIsNew(!isCollectionWatched(collection.id));
+  }, [collection.id]);
+
+  const width = fluid
+    ? 'w-full'
+    : size === 'compact'
+      ? 'w-[300px] sm:w-[340px]'
+      : 'w-[340px] sm:w-[420px] lg:w-[460px] xl:w-[500px]';
 
   return (
-    <Link href={`/watch/series/${collection.id}`} className={`group ${width} flex-shrink-0`}>
-      <div className="relative aspect-video transition-transform duration-300 ease-out group-hover:-translate-y-1">
+    <Link href={`/watch/series/${collection.id}`} className={`group ${width} ${fluid ? '' : 'flex-shrink-0'}`}>
+      <div className="relative aspect-video transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
         <div
-          className="absolute inset-x-5 -top-3 bottom-3 rounded-2xl opacity-20"
+          className="absolute inset-x-6 -top-4 bottom-4 rounded-3xl opacity-20 blur-[1px] transition-opacity duration-300 group-hover:opacity-35"
           style={{ backgroundColor: collection.accentColor }}
         />
         <div
-          className="absolute inset-x-3 -top-1.5 bottom-1.5 rounded-2xl opacity-45"
+          className="absolute inset-x-3.5 -top-2 bottom-2 rounded-3xl opacity-45"
           style={{ backgroundColor: collection.accentColor }}
         />
-        <div className="absolute inset-x-1.5 -top-0.5 bottom-0.5 rounded-2xl bg-[color:var(--surface-elevated)] border border-[color:var(--border)]" />
-        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] shadow-lg transition-shadow duration-300 group-hover:shadow-2xl">
+        <div className="absolute inset-x-2 -top-1 bottom-1 rounded-3xl bg-[color:var(--surface-elevated)] border border-[color:var(--border)]" />
+        <div className="relative h-full w-full overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] shadow-lg transition-shadow duration-300 group-hover:shadow-2xl">
           {collection.coverUrl ? (
             <Image
               src={collection.coverUrl}
               alt={collection.title}
               fill
               unoptimized
-              sizes="(max-width: 640px) 300px, (max-width: 1024px) 360px, 400px"
+              sizes="(max-width: 640px) 340px, (max-width: 1024px) 420px, 500px"
               className="object-cover transition-transform duration-500 group-hover:scale-110"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-[color:var(--surface-hover)]">
-              <ListVideo className="w-10 h-10 text-[color:var(--muted-foreground)]" />
+              <ListVideo className="w-12 h-12 text-[color:var(--muted-foreground)]" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/10" />
 
-          <div
-            className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-sm"
-            style={{ backgroundColor: `${collection.accentColor}CC` }}
-          >
-            {collection.theme}
+          <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
+            <span
+              className="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-sm"
+              style={{ backgroundColor: `${collection.accentColor}CC` }}
+            >
+              {collection.theme}
+            </span>
+            {isNew && (
+              <span className="flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-[0_0_14px_rgba(229,9,20,0.6)]">
+                <Sparkles size={11} /> {t('common.new')}
+              </span>
+            )}
           </div>
 
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 backdrop-blur-xl border border-white/30 scale-75 group-hover:scale-100 transition-transform duration-300">
-              <Play size={26} className="text-white fill-white ml-1" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/15 backdrop-blur-xl border border-white/30 scale-75 group-hover:scale-100 transition-transform duration-300">
+              <Play size={28} className="text-white fill-white ml-1" />
             </div>
           </div>
 
-          <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-lg bg-black/80 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm">
+          <div className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 rounded-lg bg-black/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm">
             <ListVideo size={14} />
             {t('common.videoCount', { count: collection.itemCount })}
           </div>
         </div>
       </div>
 
-      <div className="mt-3 flex items-start gap-2.5">
-        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: collection.accentColor }} />
+      <div className="mt-3.5 flex items-start gap-2.5">
+        <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: collection.accentColor }} />
         <div className="min-w-0">
           <DynamicText
             as="h3"
-            className="text-base sm:text-lg font-bold text-[color:var(--foreground)] line-clamp-1 group-hover:text-[color:var(--foreground)]/80 transition-colors"
+            className="text-lg sm:text-xl font-bold text-[color:var(--foreground)] line-clamp-1 group-hover:text-[color:var(--foreground)]/80 transition-colors"
             text={collection.title}
           />
           {collection.description && (

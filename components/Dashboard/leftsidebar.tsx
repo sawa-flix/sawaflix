@@ -27,6 +27,7 @@ import { usePathname } from 'next/navigation';
 import { useAuthSession } from '../../hooks/useAuthSession';
 import { useAuthModal } from '../../contexts/AuthModalContext';
 import { useTranslations } from 'next-intl';
+import { useUnwatchedCollectionsCount } from '../../hooks/useUnwatchedCollectionsCount';
 
 // Define a type for the user profile data from your 'users' table
 type UserProfileData = {
@@ -50,6 +51,7 @@ export default function LeftSidebar({
   const { isAuthenticated } = useAuthSession();
   const { openAuthModal } = useAuthModal();
   const t = useTranslations();
+  const unwatchedCollections = useUnwatchedCollectionsCount();
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(propProfile || null);
   const [verificationStatus, setVerificationStatus] = useState<string>(propStatus || 'none');
   const [userRole, setUserRole] = useState<string | null>(propUserRole || null);
@@ -125,7 +127,7 @@ export default function LeftSidebar({
     { name: t('nav.movies'), icon: Film, id: 'movies', route: '/watch/movie', badge: null, requiresAuth: true },
     { name: t('nav.music'), icon: Music, id: 'music', route: '/watch/musicpage', badge: 'New', requiresAuth: true },
     { name: t('nav.livetv'), icon: Tv, id: 'livetv', route: '/watch/livetv', badge: 'Live', requiresAuth: true },
-    { name: t('nav.series'), icon: MonitorPlay, id: 'series', route: '/watch/series', badge: null, requiresAuth: true },
+    { name: t('nav.series'), icon: MonitorPlay, id: 'series', route: '/watch/series', badge: null, countBadge: unwatchedCollections, requiresAuth: true },
     { name: t('nav.education'), icon: BookOpen, id: 'education', route: '/watch/education', badge: null, requiresAuth: true },
     { name: t('nav.artists'), icon: User, id: 'artists', route: '/watch/artists', badge: null, requiresAuth: true },
     { name: t('nav.blogs'), icon: FileText, id: 'blogs', route: '/watch/blogs', badge: null, requiresAuth: true },
@@ -196,10 +198,17 @@ export default function LeftSidebar({
               <Image src={item.imageUrl} alt={item.id === 'reels' ? '' : item.id === 'sawai' ? 'SawaFlix logo' : 'Profile'} fill className={item.id === 'reels' || item.id === 'sawai' ? 'object-contain' : 'object-cover'} unoptimized />
             </div>
           ) : (
-            Icon && <Icon
-              size={20}
-              className={`transition-colors shrink-0 ${isActive ? 'text-[color:var(--foreground)]' : 'text-[color:var(--muted-foreground)] group-hover:text-[color:var(--foreground)]'}`}
-            />
+            <span className="relative shrink-0">
+              {Icon && <Icon
+                size={20}
+                className={`transition-colors shrink-0 ${isActive ? 'text-[color:var(--foreground)]' : 'text-[color:var(--muted-foreground)] group-hover:text-[color:var(--foreground)]'}`}
+              />}
+              {!!item.countBadge && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-black text-white ring-2 ring-[color:var(--surface)]">
+                  {item.countBadge > 9 ? '9+' : item.countBadge}
+                </span>
+              )}
+            </span>
           )}
           <span className={`text-sm tracking-tight ${isActive ? 'font-semibold' : ''}`}>
             {item.name}

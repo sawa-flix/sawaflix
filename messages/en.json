@@ -65,6 +65,7 @@
     "likes": "likes",
     "viewAll": "View all",
     "back": "Back",
+    "new": "New",
     "videoCount": "{count, plural, one {# video} other {# videos}}",
     "reply": "Reply",
     "noVideosYet": "No videos yet",
