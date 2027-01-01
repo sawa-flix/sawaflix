@@ -17,6 +17,8 @@ import {
   RotateCcw,
   RotateCw,
   Settings,
+  SkipBack,
+  SkipForward,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -29,7 +31,7 @@ import {
   type CollectionVideo,
 } from '@/services/collectionsService';
 import { DynamicText } from '@/components/common/DynamicText';
-import { CollectionCard } from '@/components/Dashboard/CollectionCard';
+import Link from 'next/link';
 import { markCollectionWatched } from '@/lib/collections/watchedCollections';
 import { useVideoStats, patchStatsCache } from '@/hooks/useVideoStats';
 import { useComments } from '@/hooks/useComments';
@@ -167,6 +169,17 @@ export default function SeriesDetailPage() {
     playerRef.current?.seekTo(nextTime, 'seconds');
     setCurrentTime(nextTime);
   };
+
+  const goToPrevious = useCallback(() => {
+    setActiveIndex((i) => Math.max(0, i - 1));
+    setIsPlaying(true);
+  }, []);
+
+  const goToNext = useCallback(() => {
+    if (!collection) return;
+    setActiveIndex((i) => Math.min(collection.videos.length - 1, i + 1));
+    setIsPlaying(true);
+  }, [collection]);
 
   const seekToPercent = (event: React.ChangeEvent<HTMLInputElement>) => {
     const fraction = Number(event.target.value) / 100;
@@ -418,11 +431,29 @@ export default function SeriesDetailPage() {
             <div className="flex items-center gap-1.5 sm:gap-3">
               <button
                 type="button"
+                onClick={goToPrevious}
+                disabled={activeIndex === 0}
+                aria-label="Previous video"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <SkipBack size={18} fill="currentColor" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setIsPlaying((v) => !v)}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
                 className="flex h-9 w-9 items-center justify-center rounded-md text-white hover:bg-white/15"
               >
                 {isPlaying ? <Pause size={19} /> : <Play size={19} />}
+              </button>
+              <button
+                type="button"
+                onClick={goToNext}
+                disabled={!collection || activeIndex >= collection.videos.length - 1}
+                aria-label="Next video"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <SkipForward size={18} fill="currentColor" />
               </button>
               <button
                 type="button"
@@ -693,23 +724,46 @@ export default function SeriesDetailPage() {
               );
             })}
           </div>
+
+          {/* Other collections — right under Up Next so there's always
+              somewhere to go after finishing this one, without scrolling
+              all the way down the page. */}
+          {moreCollections.length > 0 && (
+            <div className="mt-6 border-t border-[color:var(--border)] pt-4">
+              <h3 className="mb-3 text-sm font-bold text-[color:var(--foreground)]">{t('home.moreCollectionsTitle')}</h3>
+              <div className="flex flex-col gap-2">
+                {moreCollections.slice(0, 6).map((c) => (
+                  <Link
+                    key={c.id}
+                    href={`/watch/series/${c.id}`}
+                    className="group flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[color:var(--surface-hover)]/60"
+                  >
+                    <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-[color:var(--surface)]">
+                      {c.coverUrl ? (
+                        <Image src={c.coverUrl} alt={c.title} fill unoptimized className="object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center" style={{ backgroundColor: `${c.accentColor}22` }}>
+                          <ListVideo size={16} style={{ color: c.accentColor }} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <DynamicText
+                        as="p"
+                        className="line-clamp-2 text-sm font-semibold text-[color:var(--foreground-secondary)] group-hover:text-[color:var(--foreground)]"
+                        text={c.title}
+                      />
+                      <span className="text-xs text-[color:var(--muted-foreground)]">
+                        {t('common.videoCount', { count: c.itemCount })}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
-
-      {moreCollections.length > 0 && (
-        <section className="mt-10 border-t border-[color:var(--border)] pt-8">
-          <h2 className="mb-5 text-lg sm:text-xl font-bold text-[color:var(--foreground)] tracking-tight">
-            {t('home.moreCollectionsTitle')}
-          </h2>
-          <div className="scrollbar-hide overflow-x-auto pb-3">
-            <div className="flex min-w-max gap-6 pr-2">
-              {moreCollections.map((c) => (
-                <CollectionCard key={c.id} collection={c} size="compact" />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

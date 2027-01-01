@@ -161,14 +161,46 @@ are surfaced publicly as "SawaFlix Collections":
   `/api/public/playlists` routes. Fails soft (empty array / null) so a
   backend hiccup never breaks the home feed.
 - `components/Dashboard/CollectionCard.tsx` — the shared card (accent-color
-  stacked layers, hover play affordance). Used by both
-  `components/Dashboard/CollectionsSection.tsx` (home feed row, right
-  after the Reels preview) and the "More Collections" row at the bottom of
-  `app/(dashboard)/watch/series/[id]/page.tsx` (the detail/watch page).
-- The series detail page's player is framed in the same dark `sawai.svg`
-  texture + gradient overlay used behind the onboarding map
-  (`components/onboarding/CameroonMapOnboarding.tsx`) — a deliberate
-  reused visual motif, not a copy-paste accident if you see it duplicated.
+  stacked layers, hover play affordance, a small SawaFlix logo badge next
+  to the title, a "NEW" indicator for collections this browser hasn't
+  opened yet). Used by `components/Dashboard/CollectionsSection.tsx` (home
+  feed row, right after the Reels preview), `app/(dashboard)/watch/series/page.tsx`
+  (the full browse-all-collections grid — pass `fluid` for grid layouts,
+  it was built for fixed-width scroll rows), and the compact "More
+  collections" list in the detail page's sidebar (see below).
+- `app/(dashboard)/watch/series/[id]/page.tsx` is the detail/watch page.
+  Notable pieces:
+  - The player is framed in the same dark `sawai.svg` texture + gradient
+    overlay used behind the onboarding map
+    (`components/onboarding/CameroonMapOnboarding.tsx`) — a deliberate
+    reused visual motif, not a copy-paste accident if you see it
+    duplicated.
+  - Theater mode (`expanded` state) is NOT the OS Fullscreen API — it's a
+    portal-rendered overlay (`createPortal` to `document.body`) so it can
+    escape the page's layout entirely. Backdrop is fully opaque black on
+    mobile, `black/70` + `backdrop-blur-sm` + an ambient accent-color glow
+    on desktop (`sm:` breakpoint) — deliberately different per screen
+    size, not a bug. The player remounts when toggling in/out (it moves
+    DOM position), so `handleReady` seeks back to `resumeTimeRef.current`
+    to avoid restarting from 0.
+  - `components/Dashboard/VideoEngagementPanel.tsx` (title, like/favorite/
+    comment pills, description, comments list) is rendered in TWO places:
+    inline below the player normally, and again inside the theater-mode
+    overlay itself (scrollable, `forceCommentsOpen`) — comments/likes must
+    stay reachable without leaving theater mode, especially on mobile
+    where there's no page left to scroll to.
+  - `hooks/useSimulatedEngagement.ts` drives the "Liked by X and N
+    others" avatar row and fake comments interleaved with real ones —
+    explicitly mocked ambient social proof, not real data, resets per
+    video.
+  - `goToPrevious`/`goToNext` (SkipBack/SkipForward buttons in the control
+    bar) and the `onEnded` auto-advance both move `activeIndex` within
+    `collection.videos` — same array, two ways to move through it.
+  - The sidebar's "Up Next" list is followed immediately by a compact
+    "more collections" list (thumbnail + title + item count, not the full
+    `CollectionCard`) — deliberately right there so there's always
+    somewhere to go after finishing the current collection, without
+    scrolling to the bottom of the page.
 - **Needs `NEXT_PUBLIC_ADMIN_API_URL`** set (e.g. `http://localhost:3001`
   locally) — without it, this falls back to `NEXT_PUBLIC_API_URL` (the
   *main* backend, wrong service) or the production admin API, which is
@@ -177,4 +209,13 @@ are surfaced publicly as "SawaFlix Collections":
 - **Needs the admin-backend's Postgres container running** (see that
   repo's `docker-compose.yml` / ADR-002) — if Docker Desktop isn't up,
   `/api/public/playlists` 500s and Collections just doesn't render
-  (fails soft, no crash, but also no content).
+  (fails soft, no crash, but also no content). Docker does not survive a
+  Claude Code session restart in this dev environment — check
+  `docker ps` / `systemctl --user start docker-desktop` first if
+  Collections/playlist pages come back empty after a break.
+- **Playlist videos can come from two different sources** — MongoDB
+  `BaseVideo` (native admin uploads) or Supabase's `contents` table (the
+  admin's content picker surfaces both). The admin-backend's
+  `resolvePlaylistVideo()` (in `public.routes.ts`) tries Mongo first, then
+  Supabase — if a future endpoint resolves playlist items against Mongo
+  only, Supabase-sourced videos will silently vanish from the list again.
