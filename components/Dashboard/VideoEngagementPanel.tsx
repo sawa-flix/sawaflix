@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bookmark, Heart, MessageCircle, Send } from 'lucide-react';
 import { DynamicText } from '@/components/common/DynamicText';
+import { ExpandableText } from '@/components/common/ExpandableText';
 import { useSimulatedEngagement } from '@/hooks/useSimulatedEngagement';
 import type { CollectionDetail, CollectionVideo } from '@/services/collectionsService';
 
@@ -96,17 +97,19 @@ export function VideoEngagementPanel({
         )}
       </AnimatePresence>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2.5">
+      <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-2.5">
         <button
           type="button"
           onClick={onLike}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+          className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-all active:scale-95 sm:py-2 ${
             isLiked
               ? 'bg-[#E50914]/12 text-[#E50914]'
               : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
           }`}
         >
-          <Heart size={18} className={isLiked ? 'fill-[#E50914] text-[#E50914]' : ''} />
+          <motion.span animate={isLiked ? { scale: [1, 1.3, 1] } : {}} transition={{ duration: 0.3 }}>
+            <Heart size={18} className={isLiked ? 'fill-[#E50914] text-[#E50914]' : ''} />
+          </motion.span>
           <AnimatePresence mode="popLayout">
             <motion.span
               key={displayLikeCount}
@@ -124,7 +127,7 @@ export function VideoEngagementPanel({
         <button
           type="button"
           onClick={onToggleFavorite}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+          className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-all active:scale-95 sm:py-2 ${
             favorited
               ? 'bg-amber-400/15 text-amber-400'
               : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
@@ -137,7 +140,7 @@ export function VideoEngagementPanel({
         <button
           type="button"
           onClick={() => setCommentsOpen((o) => !o)}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+          className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-all active:scale-95 sm:py-2 ${
             commentsOpen
               ? 'bg-[color:var(--foreground)] text-[color:var(--background)]'
               : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
@@ -149,9 +152,10 @@ export function VideoEngagementPanel({
       </div>
 
       {video.description && (
-        <p className="mt-3 text-sm text-[color:var(--muted-foreground)] leading-relaxed">
-          <DynamicText text={video.description} />
-        </p>
+        <ExpandableText
+          text={video.description}
+          className="mt-3 text-sm text-[color:var(--muted-foreground)] leading-relaxed"
+        />
       )}
 
       {/* Collection context — secondary to the video itself */}
@@ -167,7 +171,18 @@ export function VideoEngagementPanel({
       </div>
 
       {commentsOpen && (
-        <div className="mt-4 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] p-4">
+        <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-4 sm:p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[color:var(--foreground)]">Comments</h3>
+            <span className="text-sm text-[color:var(--muted-foreground)]">{allComments.length}</span>
+            {simulatedComments.length > 0 && (
+              <span className="ml-auto flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#E50914]">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E50914]" />
+                Live
+              </span>
+            )}
+          </div>
+
           <div className="flex items-center gap-2">
             <input
               type="text"
@@ -177,14 +192,14 @@ export function VideoEngagementPanel({
                 if (e.key === 'Enter') onPostComment();
               }}
               placeholder="Add a comment..."
-              className="flex-1 rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] px-3 py-2 text-sm text-[color:var(--foreground)] placeholder:text-[color:var(--muted-foreground)] focus:outline-none focus:border-[color:var(--foreground)]/25"
+              className="flex-1 rounded-full border border-[color:var(--border)] bg-[color:var(--background)] px-4 py-2.5 text-sm text-[color:var(--foreground)] placeholder:text-[color:var(--muted-foreground)] focus:outline-none focus:border-[color:var(--foreground)]/25"
             />
             <button
               type="button"
               onClick={onPostComment}
               disabled={posting || !commentText.trim()}
               aria-label="Post comment"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--surface-hover)] text-[color:var(--foreground)] disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--surface-hover)] text-[color:var(--foreground)] transition-transform active:scale-95 disabled:opacity-40"
             >
               <Send size={16} />
             </button>
@@ -204,7 +219,7 @@ export function VideoEngagementPanel({
                     className="flex gap-3"
                   >
                     <div
-                      className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[color:var(--surface-hover)]"
+                      className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[color:var(--surface-hover)] sm:h-8 sm:w-8"
                       style={!c.authorProfileImage ? { backgroundColor: avatarColor(c.author) } : undefined}
                     >
                       {c.authorProfileImage ? (

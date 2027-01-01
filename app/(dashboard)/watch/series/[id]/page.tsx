@@ -507,13 +507,13 @@ export default function SeriesDetailPage() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-0 sm:p-10"
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black p-0 sm:bg-black/70 sm:p-10 sm:backdrop-blur-sm"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) toggleExpanded();
                 }}
               >
                 <div
-                  className="pointer-events-none absolute inset-0 opacity-25 blur-[120px]"
+                  className="pointer-events-none absolute inset-0 hidden opacity-25 blur-[120px] sm:block"
                   style={{ background: `radial-gradient(circle at 50% 35%, ${collection.accentColor}, transparent 60%)` }}
                 />
                 <button
