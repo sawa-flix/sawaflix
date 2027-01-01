@@ -93,7 +93,9 @@ export function CollectionCard({ collection, size = 'default', fluid = false }: 
       </div>
 
       <div className="mt-3.5 flex items-start gap-2.5">
-        <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: collection.accentColor }} />
+        <div className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-full">
+          <Image src="/logos_and_pwas/android-chrome-192x192.png" alt="SawaFlix" fill className="object-contain" />
+        </div>
         <div className="min-w-0">
           <DynamicText
             as="h3"

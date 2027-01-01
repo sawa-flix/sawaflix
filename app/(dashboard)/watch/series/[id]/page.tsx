@@ -8,18 +8,14 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import type ReactPlayer from 'react-player';
 import {
-  Bookmark,
   ChevronLeft,
-  Heart,
   ListVideo,
   Maximize,
-  MessageCircle,
   Minimize2,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
-  Send,
   Settings,
   Volume2,
   VolumeX,
@@ -42,6 +38,7 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { useAuthModal } from '@/contexts/AuthModalContext';
 import { useFavorites } from '@/contexts/FavoriteContext';
 import { LiveInteractionToasts } from '@/components/Dashboard/LiveInteractionToasts';
+import { VideoEngagementPanel } from '@/components/Dashboard/VideoEngagementPanel';
 
 const ReactPlayerClient = dynamic(() => import('react-player/lazy'), { ssr: false });
 
@@ -73,7 +70,6 @@ export default function SeriesDetailPage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [activeIndex, setActiveIndex] = useState(0);
   const [moreCollections, setMoreCollections] = useState<CollectionSummary[]>([]);
-  const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [posting, setPosting] = useState(false);
 
@@ -533,9 +529,38 @@ export default function SeriesDetailPage() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97 }}
                   transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className="relative h-full w-full sm:h-auto sm:max-w-[1400px] sm:rounded-2xl sm:shadow-[0_40px_120px_rgba(0,0,0,0.6)] sm:overflow-hidden sm:ring-1 sm:ring-white/10"
+                  className="relative flex h-full w-full flex-col sm:h-auto sm:max-h-[90vh] sm:max-w-[1000px] sm:rounded-2xl sm:shadow-[0_40px_120px_rgba(0,0,0,0.6)] sm:ring-1 sm:ring-white/10 sm:overflow-hidden"
                 >
-                  {playerBody}
+                  <div className="shrink-0 bg-black">{playerBody}</div>
+                  {/* Comments/likes stay visible without leaving theater mode —
+                      critical on mobile, where there's no page below to scroll to. */}
+                  {activeVideo && collection && (
+                    <div className="min-h-0 flex-1 overflow-y-auto bg-[color:var(--surface)] p-4 sm:p-5">
+                      <VideoEngagementPanel
+                        video={activeVideo}
+                        collection={collection}
+                        likeCount={likeCount}
+                        isLiked={isLiked}
+                        onLike={handleLike}
+                        favorited={isFavorite(activeVideo.id)}
+                        onToggleFavorite={() =>
+                          toggleFavorite({
+                            id: activeVideo.id,
+                            contentId: activeVideo.id,
+                            title: activeVideo.title,
+                            thumbnail: activeVideo.thumbnail_url,
+                            type: 'series',
+                          })
+                        }
+                        comments={comments}
+                        commentText={commentText}
+                        onCommentTextChange={setCommentText}
+                        onPostComment={() => void handlePostComment()}
+                        posting={posting}
+                        forceCommentsOpen
+                      />
+                    </div>
+                  )}
                 </motion.div>
               </motion.div>
             )}
@@ -592,126 +617,28 @@ export default function SeriesDetailPage() {
 
           <div className="mt-4">
             {activeVideo && (
-              <>
-                <DynamicText
-                  as="h1"
-                  className="text-lg sm:text-xl font-black text-[color:var(--foreground)] tracking-tight"
-                  text={activeVideo.title}
-                />
-
-                {/* Interactivity — right under the title, impossible to miss,
-                    before any description copy. */}
-                <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleLike}
-                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
-                      isLiked
-                        ? 'bg-[#E50914]/12 text-[#E50914]'
-                        : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
-                    }`}
-                  >
-                    <Heart size={18} className={isLiked ? 'fill-[#E50914] text-[#E50914]' : ''} />
-                    {likeCount > 0 ? likeCount : 'Like'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toggleFavorite({
-                        id: activeVideo.id,
-                        contentId: activeVideo.id,
-                        title: activeVideo.title,
-                        thumbnail: activeVideo.thumbnail_url,
-                        type: 'series',
-                      })
-                    }
-                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
-                      isFavorite(activeVideo.id)
-                        ? 'bg-amber-400/15 text-amber-400'
-                        : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
-                    }`}
-                  >
-                    <Bookmark size={18} className={isFavorite(activeVideo.id) ? 'fill-amber-400 text-amber-400' : ''} />
-                    Favorite
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCommentsOpen((o) => !o)}
-                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
-                      commentsOpen
-                        ? 'bg-[color:var(--foreground)] text-[color:var(--background)]'
-                        : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
-                    }`}
-                  >
-                    <MessageCircle size={18} />
-                    {comments.length > 0 ? comments.length : 'Comment'}
-                  </button>
-                </div>
-
-                {activeVideo.description && (
-                  <p className="mt-3 text-sm text-[color:var(--muted-foreground)] leading-relaxed">
-                    <DynamicText text={activeVideo.description} />
-                  </p>
-                )}
-
-                {/* Collection context — secondary to the video itself */}
-                <div className="mt-4 flex items-center gap-2 rounded-xl bg-[color:var(--surface-hover)]/50 px-3 py-2.5">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: collection.accentColor }} />
-                  <span className="text-xs text-[color:var(--muted-foreground)]">Part of</span>
-                  <DynamicText as="span" className="truncate text-xs font-bold text-[color:var(--foreground)]" text={collection.title} />
-                  <span className="ml-auto shrink-0 text-[10px] font-bold uppercase tracking-widest text-[color:var(--muted-foreground)]">
-                    {collection.theme}
-                  </span>
-                </div>
-
-                {commentsOpen && (
-                  <div className="mt-4 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] p-4">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={commentText}
-                        onChange={(e) => setCommentText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') void handlePostComment();
-                        }}
-                        placeholder="Add a comment..."
-                        className="flex-1 rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] px-3 py-2 text-sm text-[color:var(--foreground)] placeholder:text-[color:var(--muted-foreground)] focus:outline-none focus:border-[color:var(--foreground)]/25"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handlePostComment()}
-                        disabled={posting || !commentText.trim()}
-                        aria-label="Post comment"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--surface-hover)] text-[color:var(--foreground)] disabled:opacity-40"
-                      >
-                        <Send size={16} />
-                      </button>
-                    </div>
-
-                    <div className="mt-4 flex flex-col gap-4 max-h-80 overflow-y-auto">
-                      {comments.length === 0 ? (
-                        <p className="text-sm text-[color:var(--muted-foreground)]">Be the first to comment.</p>
-                      ) : (
-                        comments.map((c) => (
-                          <div key={c.id} className="flex gap-3">
-                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[color:var(--surface-hover)]">
-                              {c.authorProfileImage && (
-                                <Image src={c.authorProfileImage} alt={c.author} fill unoptimized className="object-cover" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-[color:var(--foreground)]">{c.author}</p>
-                              <p className="mt-0.5 text-sm text-[color:var(--foreground-secondary)]">{c.text}</p>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </>
+              <VideoEngagementPanel
+                video={activeVideo}
+                collection={collection}
+                likeCount={likeCount}
+                isLiked={isLiked}
+                onLike={handleLike}
+                favorited={isFavorite(activeVideo.id)}
+                onToggleFavorite={() =>
+                  toggleFavorite({
+                    id: activeVideo.id,
+                    contentId: activeVideo.id,
+                    title: activeVideo.title,
+                    thumbnail: activeVideo.thumbnail_url,
+                    type: 'series',
+                  })
+                }
+                comments={comments}
+                commentText={commentText}
+                onCommentTextChange={setCommentText}
+                onPostComment={() => void handlePostComment()}
+                posting={posting}
+              />
             )}
           </div>
         </div>
