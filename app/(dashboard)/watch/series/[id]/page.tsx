@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import type ReactPlayer from 'react-player';
 import {
+  Bookmark,
   ChevronLeft,
   Heart,
   ListVideo,
@@ -38,7 +40,7 @@ import { useComments } from '@/hooks/useComments';
 import { videoInteractivityService } from '@/services/videoInteractivityService';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useAuthModal } from '@/contexts/AuthModalContext';
-import FavoriteButton from '@/components/common/FavoriteButton';
+import { useFavorites } from '@/contexts/FavoriteContext';
 import { LiveInteractionToasts } from '@/components/Dashboard/LiveInteractionToasts';
 
 const ReactPlayerClient = dynamic(() => import('react-player/lazy'), { ssr: false });
@@ -64,6 +66,7 @@ export default function SeriesDetailPage() {
   const params = useParams();
   const id = String(params?.id || '');
   const { isAuthenticated } = useAuthSession();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { openAuthModal } = useAuthModal();
 
   const [collection, setCollection] = useState<CollectionDetail | null>(null);
@@ -189,6 +192,15 @@ export default function SeriesDetailPage() {
   };
 
   const toggleExpanded = () => setExpanded((v) => !v);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpanded(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [expanded]);
 
   const handleLike = useCallback(() => {
     if (!activeVideo) return;
@@ -402,9 +414,9 @@ export default function SeriesDetailPage() {
               value={duration > 0 ? (currentTime / duration) * 100 : 0}
               onChange={seekToPercent}
               aria-label="Seek"
-              className="mb-2 h-1 w-full cursor-pointer appearance-none rounded-full bg-white/25 accent-[#E50914]"
+              className="mb-2 h-1 w-full cursor-pointer appearance-none rounded-full bg-white/25 accent-white"
               style={{
-                background: `linear-gradient(to right, #E50914 ${duration > 0 ? (currentTime / duration) * 100 : 0}%, rgba(255,255,255,.28) 0)`,
+                background: `linear-gradient(to right, #fff ${duration > 0 ? (currentTime / duration) * 100 : 0}%, rgba(255,255,255,.28) 0)`,
               }}
             />
             <div className="flex items-center gap-1.5 sm:gap-3">
@@ -436,7 +448,7 @@ export default function SeriesDetailPage() {
                   if (v > 0) setMuted(false);
                 }}
                 aria-label="Volume"
-                className="hidden w-20 accent-[#E50914] sm:block"
+                className="hidden w-20 accent-white sm:block"
               />
               <span className="whitespace-nowrap text-[10px] font-medium tabular-nums text-white/80 sm:text-xs">
                 {formatTime(currentTime)} / {formatTime(duration)}
@@ -486,24 +498,48 @@ export default function SeriesDetailPage() {
 
   return (
     <div className="mx-auto max-w-[1600px] px-2 sm:px-6 lg:px-8 py-4">
-      {expanded &&
-        typeof document !== 'undefined' &&
+      {typeof document !== 'undefined' &&
         createPortal(
-          // Plain dark backdrop, deliberately no sawai texture here — full
-          // edge-to-edge on mobile, a large centered player on larger screens.
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-0 sm:p-10">
-            <button
-              type="button"
-              onClick={toggleExpanded}
-              aria-label="Exit theater mode"
-              className="absolute right-3 top-3 z-[110] flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20 sm:right-6 sm:top-6"
-            >
-              <Minimize2 size={20} />
-            </button>
-            <div className="h-full w-full sm:h-auto sm:max-w-[1400px] sm:rounded-2xl sm:overflow-hidden">
-              {playerBody}
-            </div>
-          </div>,
+          <AnimatePresence>
+            {expanded && (
+              // Plain dark backdrop, deliberately no sawai texture here —
+              // full edge-to-edge on mobile, a large centered player on
+              // larger screens, with a soft ambient glow in the
+              // collection's own accent color.
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-0 sm:p-10"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) toggleExpanded();
+                }}
+              >
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-25 blur-[120px]"
+                  style={{ background: `radial-gradient(circle at 50% 35%, ${collection.accentColor}, transparent 60%)` }}
+                />
+                <button
+                  type="button"
+                  onClick={toggleExpanded}
+                  aria-label="Exit theater mode"
+                  className="absolute right-3 top-3 z-[110] flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition-colors hover:bg-white/20 sm:right-6 sm:top-6"
+                >
+                  <Minimize2 size={20} />
+                </button>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  className="relative h-full w-full sm:h-auto sm:max-w-[1400px] sm:rounded-2xl sm:shadow-[0_40px_120px_rgba(0,0,0,0.6)] sm:overflow-hidden sm:ring-1 sm:ring-white/10"
+                >
+                  {playerBody}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
@@ -555,62 +591,79 @@ export default function SeriesDetailPage() {
           )}
 
           <div className="mt-4">
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: collection.accentColor }} />
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[color:var(--muted-foreground)]">
-                {collection.theme}
-              </span>
-            </div>
-            <DynamicText
-              as="h1"
-              className="mt-1 text-xl sm:text-2xl font-black text-[color:var(--foreground)] tracking-tight"
-              text={collection.title}
-            />
-            {collection.description && (
-              <p className="mt-2 text-sm text-[color:var(--muted-foreground)] leading-relaxed">
-                <DynamicText text={collection.description} />
-              </p>
-            )}
-
             {activeVideo && (
-              <div className="mt-4 border-t border-[color:var(--border)] pt-4">
-                <DynamicText as="h2" className="text-base font-bold text-[color:var(--foreground)]" text={activeVideo.title} />
-                {activeVideo.description && (
-                  <p className="mt-1 text-sm text-[color:var(--muted-foreground)] leading-relaxed">
-                    <DynamicText text={activeVideo.description} />
-                  </p>
-                )}
+              <>
+                <DynamicText
+                  as="h1"
+                  className="text-lg sm:text-xl font-black text-[color:var(--foreground)] tracking-tight"
+                  text={activeVideo.title}
+                />
 
-                {/* Interactivity: like, favorite, comment */}
-                <div className="mt-4 flex items-center gap-6">
+                {/* Interactivity — right under the title, impossible to miss,
+                    before any description copy. */}
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleLike}
-                    className="flex items-center gap-2 text-sm font-semibold text-[color:var(--foreground)] transition-colors hover:opacity-80"
+                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                      isLiked
+                        ? 'bg-[#E50914]/12 text-[#E50914]'
+                        : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
+                    }`}
                   >
-                    <Heart size={22} className={isLiked ? 'fill-[#E50914] text-[#E50914]' : 'text-[color:var(--foreground)]'} />
-                    {likeCount > 0 && <span className="tabular-nums">{likeCount}</span>}
+                    <Heart size={18} className={isLiked ? 'fill-[#E50914] text-[#E50914]' : ''} />
+                    {likeCount > 0 ? likeCount : 'Like'}
                   </button>
 
-                  <FavoriteButton
-                    content={{
-                      id: activeVideo.id,
-                      contentId: activeVideo.id,
-                      title: activeVideo.title,
-                      thumbnail: activeVideo.thumbnail_url,
-                      type: 'series',
-                    }}
-                    iconSize={20}
-                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleFavorite({
+                        id: activeVideo.id,
+                        contentId: activeVideo.id,
+                        title: activeVideo.title,
+                        thumbnail: activeVideo.thumbnail_url,
+                        type: 'series',
+                      })
+                    }
+                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                      isFavorite(activeVideo.id)
+                        ? 'bg-amber-400/15 text-amber-400'
+                        : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
+                    }`}
+                  >
+                    <Bookmark size={18} className={isFavorite(activeVideo.id) ? 'fill-amber-400 text-amber-400' : ''} />
+                    Favorite
+                  </button>
 
                   <button
                     type="button"
                     onClick={() => setCommentsOpen((o) => !o)}
-                    className="flex items-center gap-2 text-sm font-semibold text-[color:var(--foreground)] transition-colors hover:opacity-80"
+                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                      commentsOpen
+                        ? 'bg-[color:var(--foreground)] text-[color:var(--background)]'
+                        : 'bg-[color:var(--surface-hover)] text-[color:var(--foreground)] hover:opacity-80'
+                    }`}
                   >
-                    <MessageCircle size={22} />
-                    {comments.length > 0 && <span className="tabular-nums">{comments.length}</span>}
+                    <MessageCircle size={18} />
+                    {comments.length > 0 ? comments.length : 'Comment'}
                   </button>
+                </div>
+
+                {activeVideo.description && (
+                  <p className="mt-3 text-sm text-[color:var(--muted-foreground)] leading-relaxed">
+                    <DynamicText text={activeVideo.description} />
+                  </p>
+                )}
+
+                {/* Collection context — secondary to the video itself */}
+                <div className="mt-4 flex items-center gap-2 rounded-xl bg-[color:var(--surface-hover)]/50 px-3 py-2.5">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: collection.accentColor }} />
+                  <span className="text-xs text-[color:var(--muted-foreground)]">Part of</span>
+                  <DynamicText as="span" className="truncate text-xs font-bold text-[color:var(--foreground)]" text={collection.title} />
+                  <span className="ml-auto shrink-0 text-[10px] font-bold uppercase tracking-widest text-[color:var(--muted-foreground)]">
+                    {collection.theme}
+                  </span>
                 </div>
 
                 {commentsOpen && (
@@ -658,7 +711,7 @@ export default function SeriesDetailPage() {
                     </div>
                   </div>
                 )}
-              </div>
+              </>
             )}
           </div>
         </div>
